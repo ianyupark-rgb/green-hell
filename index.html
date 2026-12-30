@@ -609,7 +609,7 @@ body.wheelsteer #steerBar { display: none; } /* (the wheel under the thumb shows
 </div></div>
 
 <div id="hub" hidden>
-  <span class="hubver">v12.4</span>
+  <span class="hubver">v12.4.1</span>
   <div class="hubbox">
     <h1 class="hubt">GREEN<span>HELL</span></h1>
     <p class="hubsub">Choose what to play</p>
@@ -16004,7 +16004,7 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
   const app = navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const st = document.createElement('style'); st.textContent = `
-#appNote { position: absolute; left: max(14px, var(--sal)); right: calc(max(14px, var(--sar)) + 52px); bottom: max(10px, var(--sab)); margin: 0; font: 600 12px/1.25 var(--f-body, sans-serif); color: rgba(238, 235, 225, 0.62); pointer-events: none; } #appNote.ok { color: #6fce92; } #appNote.no { color: #ff8a70; }
+#appNote { position: absolute; left: max(14px, var(--sal)); right: calc(max(14px, var(--sar)) + 52px); bottom: max(10px, var(--sab)); margin: 0; font: 600 12px/1.25 var(--f-body, sans-serif); color: rgba(238, 235, 225, 0.62); pointer-events: none; } #appNote.ok { color: #6fce92; } #appNote.no { color: #ff8a70; } #appNote.new { right: auto; padding: 10px 14px; font-size: 14px; background: var(--signal); color: #14110a; cursor: pointer; pointer-events: auto; }
 #appHow { width: 100%; box-sizing: border-box; margin: 0 0 14px; padding: 13px 16px; border: 1px solid var(--signal); background: rgba(8, 14, 11, 0.9); color: var(--paper); font-size: 14px; line-height: 1.45; } #appHow b { font-family: var(--f-display); font-size: 21px; line-height: 1.1; display: block; margin-bottom: 5px; } #appHow ol { margin: 0; padding-left: 20px; } #appHow i { font-style: normal; font-weight: 600; color: var(--signal); } #appHow:not([hidden]) { display: block; } #hub:has(#appHow) .hubver { display: none; }`;
   document.head.appendChild(st);
   const el = document.createElement('p'); el.id = 'appNote'; el.setAttribute('role', 'status'); hub.appendChild(el);
@@ -16017,10 +16017,15 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
     const box = hub.querySelector('.hubbox'); box.insertBefore(how, box.querySelector('.tiles'));
   }
   if (!('serviceWorker' in navigator)) { say('This browser can\u2019t save the game for offline play.', 'no'); return; }
-  const saved = () => { say(app ? 'Saved on this phone: plays without internet' : ios ? '' : 'Saved in this browser: plays without internet', 'ok'); try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); } catch (e) { } };
+  // a new version comes in the background while the game is open; it starts with the next start, or with a tap on this word
+  // (the worker says which version it holds, when asked and when it takes over: another one than this page's means a newer one)
+  const BUILD = 'green-hell-12.4.1-f524c2cd'; let reg = null, asked = performance.now(), fresh = false;
+  navigator.serviceWorker.addEventListener('message', e => { if (fresh || !e.data || !e.data.build || e.data.build === BUILD) return; fresh = true; say('New version ready. Tap here to start it', 'new'); el.onclick = () => location.reload(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && reg && performance.now() - asked > 6e5) { asked = performance.now(); reg.update().catch(() => { }); } }); // (back in the game after a while: anything new?)
+  const saved = () => { if (fresh) return; say(app ? 'Saved on this phone: plays without internet' : ios ? '' : 'Saved in this browser: plays without internet', 'ok'); try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); } catch (e) { } };
   if (app || !ios) say('Saving for offline play. Keep the game open\u2026');
-  const t = setTimeout(() => { if (!el.classList.contains('ok') && (app || !ios)) say('Still saving for offline play. It needs internet for this once\u2026'); }, 20000);
-  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { clearTimeout(t); saved(); }).catch(() => { clearTimeout(t); say('Not saved for offline play yet: open it again with internet.', 'no'); });
+  const t = setTimeout(() => { if (!el.className && (app || !ios)) say('Still saving for offline play. It needs internet for this once\u2026'); }, 20000);
+  navigator.serviceWorker.register('sw.js').then(r => { reg = r; if (r.active) r.update().catch(() => { }); return navigator.serviceWorker.ready; }).then(r => { clearTimeout(t); saved(); if (r.active) r.active.postMessage('build'); }).catch(() => { clearTimeout(t); say('Not saved for offline play yet: open it again with internet.', 'no'); });
 })();
 </script>
 </body>
