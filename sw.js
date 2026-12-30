@@ -1,10 +1,10 @@
 // Green Hell without internet: everything the game needs is in this folder. It is saved on the phone the first time the game is
 // opened, and played from there ever after. A new version (another name below) is fetched in the background when there is
 // internet, all of it or none, and played from the next start
-const NAME = 'green-hell-12.4.1-f524c2cd', FILES = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const NAME = 'green-hell-12.4.2-d968ad9a', FILES = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(NAME);
-  await Promise.all(FILES.map(async f => { const r = await fetch(new Request(f, { cache: 'reload' })); if (!r.ok) throw new Error(f + ' ' + r.status); await c.put(f, new Response(await r.blob(), { headers: { 'Content-Type': r.headers.get('Content-Type') || '' } })); })); // (a copy of its own: a page that came by way of a redirect can't be served again)
+  await Promise.all(FILES.map(async f => { const r = await fetch(new Request(f, { cache: 'reload' })); if (!r.ok) throw new Error(f + ' ' + r.status); const b = await r.blob(); if (f === './' && !(await b.text()).includes(NAME)) throw new Error('the page is of another version'); await c.put(f, new Response(b, { headers: { 'Content-Type': r.headers.get('Content-Type') || '' } })); })); // (a copy of its own: a page that came by way of a redirect can't be served again)
   await self.skipWaiting();
 })()));
 self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('green-hell') && k !== NAME) await caches.delete(k); await self.clients.claim(); for (const c of await self.clients.matchAll({ type: 'window' })) c.postMessage({ build: NAME }); })()));
