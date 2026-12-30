@@ -318,7 +318,7 @@ body.driftmode #hint { display: none; }
 #pause .btn, #pause .btn.ghost { width: 100%; text-align: left; }
 
 #gfx { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(6, 10, 8, 0.82); padding-inline: 16px; }
-#gfx .box { width: min(440px, 100%); display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+#gfx .box { box-sizing: border-box; width: min(440px, 100%); display: flex; flex-direction: column; gap: 14px; align-items: flex-start; padding: 20px 22px; background: #0b110f; border: 1px solid rgba(242, 239, 228, 0.16); }
 #gfx p { margin: 0; font-size: 16px; line-height: 1.5; }
 #errBanner { position: fixed; left: 16px; right: 16px; top: max(16px, var(--sat)); z-index: 45; display: flex; gap: 12px; align-items: center; justify-content: space-between; background: #3a1410; border: 1px solid var(--kerb); padding: 10px 12px; font-size: 14px; }
 #errBanner b { font-weight: 600; word-break: break-word; }
@@ -611,7 +611,7 @@ body.wheelsteer #steerBar { display: none; } /* (the wheel under the thumb shows
 </div></div>
 
 <div id="hub" hidden>
-  <span class="hubver">v12.4.2</span>
+  <span class="hubver">v12.5</span>
   <div class="hubbox">
     <h1 class="hubt">GREEN<span>HELL</span></h1>
     <p class="hubsub">Choose what to play</p>
@@ -2385,7 +2385,7 @@ class Renderer {
     this.initGL();
   }
   initGL() {
-    const gl = this.gl;
+    const gl = this.gl; this.proofs = []; this.known = new Map(); this.tried = new Map(); this.proofAt = 0;
     // two builds of the main shader: full detail, and a light one for Lighter graphics
     this.progLo = this.program(VS, FS.replace('__DET__', '0'));
     this.skyLo = this.program(SKY_VS, SKY_FS);
@@ -2398,10 +2398,14 @@ class Renderer {
     this.UHi = {}; this.ULo = {};
     names.forEach(n => { this.UHi[n] = gl.getUniformLocation(this.progHi, n); this.ULo[n] = gl.getUniformLocation(this.progLo, n); });
     ['u_woodT', 'u_woodB', 'u_gndT'].forEach(n => this.UHi[n] = gl.getUniformLocation(this.progHi, n)); // (the ground: see groundMaps)
-    this.progT = null; if (this.hiOK) try { // the woods' own shaders (see VS_WOOD)
-      this.progT = this.program(VS_WOOD, woodFS()); this.UT = {}; names.concat(['u_tn', 'u_card', 'u_lod', 'u_tr', 'u_ts']).forEach(n => this.UT[n] = gl.getUniformLocation(this.progT, n));
-      this.wshProg = this.program(WSH_VS, WSH_FS); this.WSU = {}; ['u_lvp', 'u_sun', 'u_tr', 'u_ts', 'u_tex', 'u_cut', 'u_thin'].forEach(n => this.WSU[n] = gl.getUniformLocation(this.wshProg, n));
-    } catch (e) { console.warn('the woods are drawn plain', e); this.progT = null; }
+    const woodProgs = () => { // the woods' own shaders (see VS_WOOD)
+      this.progT = null; try {
+        const p = this.program(VS_WOOD, woodFS()); this.UT = {}; names.concat(['u_tn', 'u_card', 'u_lod', 'u_tr', 'u_ts']).forEach(n => this.UT[n] = gl.getUniformLocation(p, n));
+        this.wshProg = this.program(WSH_VS, WSH_FS); this.WSU = {}; ['u_lvp', 'u_sun', 'u_tr', 'u_ts', 'u_tex', 'u_cut', 'u_thin'].forEach(n => this.WSU[n] = gl.getUniformLocation(this.wshProg, n)); this.progT = p;
+      } catch (e) { console.warn('the woods are drawn plain', e); }
+      this.prove('wood shaders', () => !!this.progT, woodProgs, null, 2); // (interrupted in the middle of making them, a phone can fail once)
+    };
+    this.progT = null; if (this.hiOK) woodProgs();
     this.prog = this.progHi; this.U = this.UHi;
     const sn = ['u_ivp', 'u_sun', 'u_fog', 'u_zen', 'u_sunCol', 'u_post', 'u_exposure', 'u_time', 'u_cloud', 'u_camP', 'u_landY', 'u_hills', 'u_cshK', 'u_ccov', 'u_drift', 'u_wt', 'u_skA', 'u_skB', 'u_skS', 'u_skF', 'u_skOn', 'u_hzT', 'u_hazeK'];
     this.SULo = {}; this.SUHi = {};
@@ -2638,14 +2642,15 @@ class Renderer {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f);
       gl.bindTexture(gl.TEXTURE_2D, S.wt); [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(q => gl.texParameteri(gl.TEXTURE_2D, q, gl.LINEAR));
       for (let i = 0; i < 3; i++) { const t = this.tex2D(S.N, S.N, gl.RGBA16F); S.maps.push({ t, fb: this.fboFor(t) }); }
-      this.sk = S;
+      this.sk = S; const ink = D => !!D && D.some((v, i) => (i & 3) < 3 && v > 0);
+      this.prove('clouds', () => [3, 24, 45, 62].every(z => ink(this.peek(S.n3, 0, Z, Z, z))) && ink(this.peek(S.wt, 0, 64, 64)), () => { gl.deleteTexture(S.n3); gl.deleteTexture(S.wt); S.maps.forEach(m => { gl.deleteTexture(m.t); gl.deleteFramebuffer(m.fb); }); gl.deleteProgram(this.skyC.p); this.sk = null; this.skyInit(); });
     } catch (e) { console.warn('clouds off:', e.message); this.noSky = true; }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.depthMask(true);
     return this.sk;
   }
   // makes the next of the road's pictures (and the smoke's) that is missing; false when all are there
   roadTick() {
-    const gl = this.gl, mk = (src, o) => { const t = Object.assign({ src, t: null }, o); this.mkTex(t); this.texs.push(t); return t; };
+    const gl = this.gl, mk = (src, o) => this.texture(src, o);
     if (!this.roadT) { this.roadT = mk(asphaltCanvas(1024), { repeat: true, aniso: true }); return true; }
     if (!this.grafT) { this.grafT = mk(graffitiCanvas(), { aniso: true }); return true; }
     if (!this.puff) { const [a, b, w] = puffPictures(), mt = d => { const t = this.tex2D(w, w, gl.RGBA8); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, w, gl.RGBA, gl.UNSIGNED_BYTE, d); return t; }; this.puff = { a: mt(a), b: mt(b) }; return true; }
@@ -2657,7 +2662,7 @@ class Renderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, prev); gl.viewport(vp[0], vp[1], vp[2], vp[3]); gl.useProgram(was); gl.deleteFramebuffer(f); gl.deleteProgram(P);
     gl.generateMipmap(gl.TEXTURE_2D); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]].forEach(([p, v]) => gl.texParameteri(gl.TEXTURE_2D, p, v));
     if (ext) gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(this.touch ? 4 : 16, gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
-    gl.activeTexture(gl.TEXTURE0); this.roadB = { t }; return false;
+    gl.activeTexture(gl.TEXTURE0); this.roadB = { t }; this.prove('road', () => this.inked(t, N, N), () => { gl.deleteTexture(t); this.roadB = null; this.roadTick(); }); return false;
   }
   // the crests of the far ranges (hillsOver), 2048 steps round the horizon
   hillTable() {
@@ -2876,15 +2881,37 @@ class Renderer {
     gl.useProgram(this.shProg);
     return true;
   }
-  // re-send everything after a lost context (same JS objects, new GPU handles)
-  reupload() {
+  // ---- pictures drawn once and kept: is there anything in them? ----
+  // A phone drops a page's graphics work when another app comes to the front just then, or when memory runs short, and does not say so:
+  // whatever was being drawn stays empty for good. (A whole forest was missing that way, everything else in its place.) So each such
+  // picture is looked at once (there), through a small copy of it, and drawn again (redo) if it is empty: one a frame, so only while the
+  // game is on the screen. lost: what is to be done if it never comes out; max: how often it is tried
+  prove(name, there, redo, lost, max) { const q = this.proofs, i = q.findIndex(p => p.name === name), p = { name, there, redo, lost, max: max || 8 }; if (i >= 0) q.splice(i, 1); q.push(p); this.known.set(name, p); }
+  proveAll() { this.proofs = [...this.known.values()]; this.tried.clear(); this.proofAt = 0; } // (back from another app: all of them once more)
+  proofTick(now) {
+    const p = this.proofs[0]; if (!p || now < this.proofAt || this.gl.isContextLost()) return; this.proofs.shift();
+    let ok = false; try { ok = p.there(); } catch (e) { console.warn(e); } if (ok || this.gl.isContextLost()) return;
+    const n = (this.tried.get(p.name) || 0) + 1; this.tried.set(p.name, n); this.proofAt = now + 200 * n; this.redone = (this.redone || 0) + 1;
+    if (n > p.max) { if (p.lost) p.lost(); } else p.redo(); // (and what draws it asks for the proof again)
+  }
+  peek(t, lv, w, h, z) { // the pixels of a picture's smaller copy lv, w x h (z: of that layer of a solid one); null: there is no picture
+    const gl = this.gl, prev = gl.getParameter(gl.FRAMEBUFFER_BINDING), f = gl.createFramebuffer(), D = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    if (z != null) gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, lv, z); else gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, lv);
+    const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; if (ok) gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, D);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, prev); gl.deleteFramebuffer(f); return ok ? D : null;
+  }
+  inked(t, w, h) { // anything but black, in a copy small enough to look at (made by the graphics card from all of the picture)
+    const lv = Math.max(0, Math.ceil(Math.log2(Math.max(w, h) / 64))), D = this.peek(t, lv, Math.max(1, w >> lv), Math.max(1, h >> lv)); return !!D && D.some((v, i) => (i & 3) < 3 && v > 0);
+  }
+  // re-send everything after a lost context (same JS objects, new GPU handles; ready: on a new canvas, which attach has set up)
+  reupload(ready) {
     this.noShadow = false; this.lastCubeEye = null;
-    this.initGL();
+    if (!ready) this.initGL();
     this.texs.forEach(t => this.mkTex(t));
     this.bases.forEach(B => this.mkBase(B));
     this.geos.filter(g => !g.shared).forEach(g => this.mkGeo(g));
     this.geos.filter(g => g.shared).forEach(g => this.mkGeo(g));
-    if (this.woods) bakeWoods(this, this.woods);
+    if (this.woods) { bakeWoods(this, this.woods); proveWoods(this, this.woods); }
   }
   program(vs, fs) {
     const gl = this.gl;
@@ -2952,11 +2979,15 @@ class Renderer {
   }
   texture(canvas, o) {
     const t = Object.assign({ src: canvas, t: null }, o);
+    // a picture painted once: its pixels are kept, not the canvas (a phone can empty its canvases along with the graphics memory, and
+    // the signs would come back blank). live: painted again and again, like the cockpit's display
+    if (!t.live && canvas.getContext) { t.src = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height); canvas.width = canvas.height = 0; }
     this.mkTex(t); this.texs.push(t);
     return t;
   }
   mkTex(t) {
-    const gl = this.gl; t.t = gl.createTexture();
+    const gl = this.gl; if (!t.live) this.prove(t, () => t.raw ? this.inked(t.t, t.raw[0], t.raw[1]) : this.inked(t.t, t.src.width, t.src.height), () => { this.gl.deleteTexture(t.t); this.mkTex(t); });
+    t.t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t.t);
     if (t.raw) { gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, t.raw[0], t.raw[1], 0, gl.RG, gl.UNSIGNED_BYTE, t.src); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); } // (a two-channel map)
     else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, t.src);
@@ -5111,9 +5142,20 @@ function growWoods(R) {
   }
   const T = { S, K, px, tw: R.texture(twigAtlas(), { aniso: true, cover: Object.values(TWIG) }), tc: { t: null }, tn: { t: null }, rects: new Float32Array(KINDS.length * 4), sizes: new Float32Array(KINDS.length * 4) };
   K.forEach((k, i) => { T.rects.set([(k.x + 2) / S, (k.y + 2) / S, k.w / S, (k.t - 4) / S], i * 4); T.sizes.set([k.hw * (k.w - 4) / k.w, k.y0, k.h, k.v], i * 4); if (k.g) k.geo = R.upload(k.g, new Float32Array(8)); }); // (with a list of one, so that its corners can be shared by other lists: see dynInst)
-  bakeWoods(R, T);
+  bakeWoods(R, T); proveWoods(R, T);
   return T;
 }
+// every kind from every side: some of it there (an eighth of the size; a trunk alone is not enough), in both pictures
+function woodsThere(R, T) {
+  const S = T.S >> 3, A = R.peek(T.tc.t, 3, S, S), B = R.peek(T.tn.t, 3, S, S); if (!A || !B) return false; T.least = 1;
+  for (const k of T.K) for (let v = 0; v < k.v; v++) {
+    const x0 = (k.x + v * k.w) >> 3, x1 = Math.max(x0 + 1, (k.x + (v + 1) * k.w) >> 3), y0 = k.y >> 3, y1 = Math.max(y0 + 1, (k.y + k.t) >> 3); let a = 0, b = 0, n = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const o = (y * S + x) * 4; a += A[o + 3]; b += B[o + 2]; n += 255; }
+    T.least = Math.min(T.least, a / n); if (a < n * 0.04 || b < n * 0.2) return false;
+  }
+  return true;
+}
+const proveWoods = (R, T) => R.prove('woods', () => woodsThere(R, T), () => { R.gl.deleteTexture(T.tc.t); R.gl.deleteTexture(T.tn.t); bakeWoods(R, T); proveWoods(R, T); }, () => { R.noWoods = true; });
 // the photographs: each kind from each side at twice the size, then shrunk into its place in the album (four samples to a pixel: soft,
 // true edges). Done again if the browser drops the 3D context (see reupload)
 function bakeWoods(R, T) {
@@ -13021,11 +13063,11 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
     S.race = !!prefs.race; S.damage = prefs.damage !== false; S.raceBy = { track: S.race, kart: prefs.raceK !== false };
     if (prefs.last && typeof prefs.last === 'object') { const L = prefs.last; if (['ring', 'mini', 'drift', 'drift2'].includes(L.track)) S.last.track = L.track; if (['hill', 'kart'].includes(L.kart)) S.last.kart = L.kart; if (CARS.some(c => c.id === L.car && !c.career)) S.last.car = L.car; }
     if (prefs.kartCls === 'race') S.kartCls = 'race'; if (KART_COLS[prefs.kartCol]) S.kartCol = prefs.kartCol;
-    Object.assign(S, { gt3Engine: 'f6', sticky: !!prefs.sticky, lowGfx: !!prefs.lowGfx, ultra: !prefs.lowGfx && !!prefs.ultra, assists: prefs.assists !== false, ghostOn: prefs.ghostOn !== false, cam: prefs.cam || 0, muted: !!prefs.muted && !!prefs.snd, /* (switched off before v12.4: on again, once; the old button hardly showed it) */ light: LIGHTS[prefs.light] ? prefs.light : 'day', sim: !!prefs.sim, manual: !!prefs.manual, track: ['ring', 'mini', 'drift', 'drift2', 'hill', 'kart'].includes(prefs.track) ? prefs.track : 'ring' });
+    Object.assign(S, { gt3Engine: 'f6', sticky: !!prefs.sticky, lowGfx: !!prefs.lowGfx && (!HANDHELD || !!prefs.gfxOwn), gfxOwn: !!prefs.gfxOwn, /* (on a phone, Lighter not chosen by hand: the game had gone down to it by itself, before v12.5) */ ultra: !prefs.lowGfx && !!prefs.ultra, assists: prefs.assists !== false, ghostOn: prefs.ghostOn !== false, cam: prefs.cam || 0, muted: !!prefs.muted && !!prefs.snd, /* (switched off before v12.4: on again, once; the old button hardly showed it) */ light: LIGHTS[prefs.light] ? prefs.light : 'day', sim: !!prefs.sim, manual: !!prefs.manual, track: ['ring', 'mini', 'drift', 'drift2', 'hill', 'kart'].includes(prefs.track) ? prefs.track : 'ring' });
     if (ci >= 0) S.carIdx = ci;
   }
   function setManual(on) { S.manual = !!on; ['optMan', 'pMan'].forEach(j => { const o = $(j); if (o) o.checked = S.manual; }); savePrefs(); }
-  const savePrefs = () => store.set('prefs', { carId: CARS[S.carIdx].id, assists: S.assists, ghostOn: S.ghostOn, cam: S.cam, muted: S.muted, snd: 1, track: S.track, lowGfx: !!S.lowGfx, ultra: !!S.ultra, sticky: !!S.sticky, gt3Engine: S.gt3Engine || 'v8', light: S.light, sim: !!S.sim, manual: !!S.manual, race: S.raceBy.track, raceK: S.raceBy.kart, last: S.last, kartCls: S.kartCls, kartCol: S.kartCol, raceLaps: S.raceLaps, raceDiff: S.raceDiff, ctrl: CT, damage: S.damage });
+  const savePrefs = () => store.set('prefs', { carId: CARS[S.carIdx].id, assists: S.assists, ghostOn: S.ghostOn, cam: S.cam, muted: S.muted, snd: 1, track: S.track, lowGfx: S.gfxKeep ? S.gfxKeep === 'low' : !!S.lowGfx, ultra: S.gfxKeep ? S.gfxKeep === 'ultra' : !!S.ultra, gfxOwn: !!S.gfxOwn, sticky: !!S.sticky, gt3Engine: S.gt3Engine || 'v8', light: S.light, sim: !!S.sim, manual: !!S.manual, race: S.raceBy.track, raceK: S.raceBy.kart, last: S.last, kartCls: S.kartCls, kartCol: S.kartCol, raceLaps: S.raceLaps, raceDiff: S.raceDiff, ctrl: CT, damage: S.damage });
   const isDrift = () => !!TRACKS[S.track].drift;
   // the GT3's engine: a flat-six with less low-down torque than its old V8 that pulls harder to the 9,000 rpm limiter,
   // a little lighter, with its own sound
@@ -13124,12 +13166,18 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
       initGarage();
       initBuild();
       initCareerUI();
-      prog(1);
+      prog(1); gpuWork(); try { sessionStorage.removeItem('gh-again'); } catch (e) { /* no storage */ }
       $('loading').hidden = true;
       showMenu();
       requestAnimationFrame(frame);
     } catch (e) {
       console.error(e);
+      // (another app was in front while the game was starting, which stops its graphics: a new try once it is back on the screen, twice at most)
+      let tries = 2; try { tries = +sessionStorage.getItem('gh-again') || 0; } catch (x) { /* no storage */ }
+      if ((gpu.cut || document.hidden) && tries < 2) {
+        try { sessionStorage.setItem('gh-again', tries + 1); } catch (x) { /* no storage */ }
+        const again = () => { if (!document.hidden) location.reload(); }; if (document.hidden) document.addEventListener('visibilitychange', again); else setTimeout(again, 600); return;
+      }
       const er = $('err'); er.hidden = false;
       const why = e && e.message ? e.message.split('\n')[0] : String(e);
       er.textContent = R ? 'Building the track failed: ' + why + '. Reload the page to try again.'
@@ -13178,10 +13226,10 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
     $('bCam').addEventListener('click', () => cycleCam());
     $('bSnd').addEventListener('click', () => { if (heldT > 1.2 && !S.muted) return; setMuted(!S.muted); showSound(S.muted ? 2500 : 1400); }); // (a tap on 'Tap for sound' starts it, as any tap does)
     $('bPause').addEventListener('click', () => pause());
-    $('gfxBtn').addEventListener('click', () => { lossTimes.length = 0; rebuildGPU(true); });
+    $('gfxBtn').addEventListener('click', () => { if (!S.gfxLost) { $('gfx').hidden = true; return; } lossTimes.length = 0; rebuildGPU(true); });
     $('optSticky').checked = !!S.sticky; $('optSticky').addEventListener('change', e => setSticky(e.target.checked));
     $('pSticky').addEventListener('change', e => setSticky(e.target.checked));
-    ['optGfx', 'pGfx'].forEach(id => { const el = $(id); el.value = gfxLevel(); el.addEventListener('change', e => setGfx(e.target.value)); });
+    ['optGfx', 'pGfx'].forEach(id => { const el = $(id); el.value = gfxLevel(); el.addEventListener('change', e => { S.gfxKeep = null; S.gfxOwn = true; setGfx(e.target.value); }); });
     const setLight = v => { S.light = v; ['optLight', 'pLight'].forEach(id => { const el = $(id); if (el) el.value = v; }); applyLight(); if (R.cube) R.cubeReady = false; savePrefs(); };
     ['optLight', 'pLight'].forEach(id => { const el = $(id); if (!el) return; el.value = S.light; el.addEventListener('change', e => setLight(e.target.value)); });
     ['optSim', 'pSim'].forEach(id => { const el = $(id); if (!el) return; el.checked = !!S.sim; el.addEventListener('change', e => { S.sim = e.target.checked; ['optSim', 'pSim'].forEach(j => { const o = $(j); if (o) o.checked = S.sim; }); savePrefs(); if (car) car.applySpec(effSpec(CARS[S.carIdx])); }); });
@@ -13222,7 +13270,7 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
     const t = TRACKS[id];
     if (!t.td) t.td = makeTrackData(buildTrack(t.def, { scale: t.scale, smooth: t.smooth, esmooth: t.esmooth }), t.def, t.cfg);
     if (!t.W) t.W = buildWorld(R, t.td, prog);
-    if (!t.lights) t.lights = buildStartLights(t.td);
+    if (!t.lights) { t.lights = buildStartLights(t.td); gpuWork(); }
     return t;
   }
   // five light pods hanging under the start gantry, lamps facing the grid
@@ -13404,7 +13452,7 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
     dash.timer = 1 / 15; drawDash(); R.updateTexture(dash.t);
   }
   function uploadModels() {
-    drawDash(); dash.t = R.texture(dash.c); ckTex = R.texture(cockpitAtlas().c, { aniso: true });
+    drawDash(); dash.t = R.texture(dash.c, { live: true }); ckTex = R.texture(cockpitAtlas().c, { aniso: true });
     models = CARS.map(makeModel);
   }
   const MODEL_KEYS = ['body', 'brake', 'decal', 'det', 'lens', 'lamp3', 'glass', 'interior', 'interiorB', 'driver', 'torso', 'head', 'ckWheel', 'screen', 'mirror', 'wscreen', 'gloves', 'foreArm', 'upperArm', 'joint', 'lampIn', 'stick', 'blurF', 'blurR', 'wheelTex', 'wheelTexR', 'detTex', 'caliper', 'wheel', 'wheelRear', 'shadow', 'engA', 'engB'];
@@ -13864,34 +13912,49 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
     lossTimes.push(now); while (lossTimes.length && now - lossTimes[0] > 90000) lossTimes.shift();
     let note = '';
     // (a phone takes the 3D view from a page in the background; that says nothing about the load, so the graphics stay as chosen)
-    const away = document.hidden || now - (S.backAt || -1e9) < 5000;
-    if (!away && S.ultra) { setGfx('std'); note = ' Graphics are now on Standard to ease the load (you can change this in the menu).'; }
-    else if (!away && !S.lowGfx) { setLowGfx(true); note = ' Lighter graphics are now on to ease the load (you can turn them off in the menu).'; }
+    const away = document.hidden || now - (S.backAt || -1e9) < 8000;
+    // (once in ten minutes a phone gets it all back as it was. The second time the graphics go one step down, but only until the game is
+    // opened again: the player's own choice, gfxKeep, is what gets saved. The bare trees of Lighter had been taken for a fault)
+    const again = now - (S.gfxHit || -1e9) < 6e5; if (!away) S.gfxHit = now;
+    if (!away && (!isTouch || again) && !S.lowGfx) {
+      const to = S.ultra ? 'Standard' : 'Lighter'; if (isTouch && !S.gfxKeep) S.gfxKeep = gfxLevel(); setGfx(S.ultra ? 'std' : 'low');
+      note = isTouch ? 'The phone ran short of graphics memory, so the graphics are on ' + to + ' until you open the game again. You can change it back under Graphics.' : 'The graphics card reset the 3D view, so the graphics are now on ' + to + ' to ease the load. You can change it back under Graphics.';
+    }
+    if (note) S.gfxNote = note;
     clearTimeout(gfxTimer);
     if (lossTimes.length >= 3) {
       showGfx('Your graphics card keeps resetting the 3D view. Close other tabs or apps that use 3D, then press the button. If it still fails, restart the browser.', true);
       return;
     }
-    showGfx('The graphics card reset the 3D view. Restoring it…' + note, false);
+    showGfx('Restoring the 3D view…', false);
     gfxTimer = setTimeout(() => { if (S.gfxLost) rebuildGPU(true); }, 1500);
   }
-  function showGfx(msg, withButton) {
-    $('gfx').hidden = false; $('gfxMsg').textContent = msg; $('gfxBtn').hidden = !withButton;
+  function showGfx(msg, withButton) { // (withButton 'OK': only to be read)
+    $('gfx').hidden = false; $('gfxMsg').textContent = msg; $('gfxBtn').hidden = !withButton; $('gfxBtn').textContent = withButton === 'OK' ? 'OK' : 'Restart 3D view';
+  }
+  // the graphics work of a start, or of a new track, that another app came in front of: what is missing gets drawn again by itself (see
+  // Renderer.prove). Shaders that failed then can't be mended one by one: those get a new start, once the game is back on the screen
+  const gpu = { at: -1e9, cut: false }; const gpuWork = () => { gpu.at = performance.now(); if (document.hidden) gpu.cut = true; };
+  function mendGPU() {
+    if (!gpu.cut || S.mode === 'loading' || S.gfxLost || document.hidden || performance.now() - (S.backAt || 0) < 400) return false; gpu.cut = false;
+    if (R.hiOK && !R.noPost && !R.noSky && !R.noCube && !R.noWoods && !R.noShadow) return false;
+    S.gfxLost = true; if (S.mode === 'drive') pause(); R.noWoods = false; showGfx('Restoring the 3D view…', false); const x = R.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); rebuildGPU(true); return true;
   }
   async function rebuildGPU(freshCanvas) {
     clearTimeout(gfxTimer);
     $('gfxBtn').hidden = true;
     await nextFrame();
     try {
-      if (freshCanvas || R.gl.isContextLost()) {
+      const fresh = freshCanvas || R.gl.isContextLost();
+      if (fresh) {
         const nc = canvas.cloneNode(false);
         canvas.replaceWith(nc); canvas = nc; watchContext(canvas);
         R.attach(canvas);
       }
-      R.reupload();
+      R.reupload(fresh); gpuWork();
       if (R.gl.isContextLost()) throw new Error('lost again');
       S.gfxLost = false; S.camSnap = true;
-      $('gfx').hidden = true;
+      $('gfx').hidden = true; if (S.gfxNote) { showGfx(S.gfxNote, 'OK'); S.gfxNote = null; }
     } catch (e) {
       console.error(e);
       showGfx('The browser has switched off 3D graphics for this page. Close other tabs that use 3D or games, then press the button. If that does not help, restart the browser.', true);
@@ -14771,7 +14834,7 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
   ['touchend', 'pointerup', 'click', 'keydown'].forEach(t => window.addEventListener(t, () => sound.wake(true), { capture: true, passive: true }));
   window.addEventListener('blur', () => keys.clear());
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) pause(); else S.backAt = performance.now();
+    if (document.hidden) { pause(); if (S.mode === 'loading' || performance.now() - gpu.at < 4000) gpu.cut = true; } else { S.backAt = performance.now(); if (R && !S.gfxLost) R.proveAll(); }
     const c = sound.ctx; if (c) { if (document.hidden) { sound.carry(false); try { quiet(c.suspend()); } catch (e) { } } else sound.wake(false); } // silent while the app is in the background (back: iOS wants a tap to start it again, and the next one will)
   });
   // N: neutral. The engine is free: floor it and it screams up to the limiter; N again (or a shift) puts it back in gear
@@ -15908,8 +15971,8 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
     requestAnimationFrame(frame);
     if (!R) return;
     if (!S.gfxLost && R.gl.isContextLost()) onContextLost();
-    if (S.gfxLost) return;
-    try { frameInner(now); } catch (e) { reportError(e); }
+    if (S.gfxLost || mendGPU()) return;
+    try { frameInner(now); R.proofTick(now); } catch (e) { reportError(e); }
   }
   let reported = false;
   function reportError(e) {
@@ -16061,7 +16124,7 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
   if (!('serviceWorker' in navigator)) { say('This browser can\u2019t save the game for offline play.', 'no'); return; }
   // a new version comes in the background while the game is open; it starts with the next start, or with a tap on this word
   // (the worker says which version it holds, when asked and when it takes over: another one than this page's means a newer one)
-  const BUILD = 'green-hell-12.4.2-5e8eb2c5'; let reg = null, asked = performance.now(), fresh = false;
+  const BUILD = 'green-hell-12.5-27a70c8c'; let reg = null, asked = performance.now(), fresh = false;
   navigator.serviceWorker.addEventListener('message', e => { if (fresh || !e.data || !e.data.build || e.data.build === BUILD) return; fresh = true; say('New version ready. Tap here to start it', 'new'); el.onclick = () => location.reload(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && reg && performance.now() - asked > 6e5) { asked = performance.now(); reg.update().catch(() => { }); } }); // (back in the game after a while: anything new?)
   const saved = () => { if (fresh) return; say(app ? 'Saved on this phone: plays without internet' : ios ? '' : 'Saved in this browser: plays without internet', 'ok'); try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); } catch (e) { } };
