@@ -16024,6 +16024,7 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
     const look = () => { const full = fit(); ver.textContent = v0 + (innerHeight < full - 2 ? ' \u00b7 ' + innerHeight + '/' + full : ''); };
     fit(); let w = 0; addEventListener('resize', () => { fit(); clearTimeout(w); w = setTimeout(look, 900); }); w = setTimeout(look, 3000);
     try { new ResizeObserver(fit).observe(probe, { box: 'border-box' }); } catch (e) { /* the resize event does */ }
+    addEventListener('focusout', () => setTimeout(() => { if (scrollY && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) scrollTo(0, 0); }, 350)); // (the keyboard may have pushed the page up)
   }
   const app = navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -16060,7 +16061,7 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
   if (!('serviceWorker' in navigator)) { say('This browser can\u2019t save the game for offline play.', 'no'); return; }
   // a new version comes in the background while the game is open; it starts with the next start, or with a tap on this word
   // (the worker says which version it holds, when asked and when it takes over: another one than this page's means a newer one)
-  const BUILD = 'green-hell-12.4.2-d968ad9a'; let reg = null, asked = performance.now(), fresh = false;
+  const BUILD = 'green-hell-12.4.2-5e8eb2c5'; let reg = null, asked = performance.now(), fresh = false;
   navigator.serviceWorker.addEventListener('message', e => { if (fresh || !e.data || !e.data.build || e.data.build === BUILD) return; fresh = true; say('New version ready. Tap here to start it', 'new'); el.onclick = () => location.reload(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && reg && performance.now() - asked > 6e5) { asked = performance.now(); reg.update().catch(() => { }); } }); // (back in the game after a while: anything new?)
   const saved = () => { if (fresh) return; say(app ? 'Saved on this phone: plays without internet' : ios ? '' : 'Saved in this browser: plays without internet', 'ok'); try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); } catch (e) { } };
