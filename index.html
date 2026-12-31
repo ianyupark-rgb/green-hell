@@ -402,7 +402,8 @@ body.touch #drift { bottom: auto; top: 34%; }
   body.touch #timing .rows { grid-area: 2 / 2 / 4 / 3; align-content: center; margin: 0; line-height: 1.35; }
   body.touch #map { top: calc(var(--pt) + 72px); height: clamp(44px, calc(100vh - var(--pt) - var(--pb) - var(--wheel) - 78px), 130px); }
   body.touch.ckv #map { height: clamp(44px, calc(100vh - var(--pt) - var(--pb) - 94px), 118px); }
-  body.touch #startLights, body.touch #startMsg { left: 43.5%; } body.touch.ckv #startLights, body.touch.ckv #startMsg, body.touch.ckv #corner { left: 45%; } /* (between the lap timer and the buttons; in the cockpit, straight ahead: see phoneSeat) */
+  body.touch #startLights, body.touch #startMsg { left: 43.5%; } body.touch.ckv #startLights, body.touch.ckv #startMsg, body.touch.ckv #corner { left: 45%; } /* (between the lap timer and the buttons) */
+  body.touch.ckv #hint { left: 45%; bottom: auto; top: calc(var(--pt) + 77px); font-size: 12px; }
   /* the speed, gear or not, beside the buttons */
   body.touch.ckv #speedo { display: block; width: auto; height: 36px; padding: 0 10px; right: calc(var(--pr) + 116px + 4px); }
   body.touch.ckv #speedo .dmgbox, body.touch.ckv #tach, body.touch.ckv #gripM { display: none; }
@@ -593,6 +594,7 @@ body.wheelsteer #steerBar { display: none; } /* (the wheel under the thumb shows
 #ckGrab { position: absolute; left: 0; top: 0; width: 200px; height: 200px; pointer-events: auto; touch-action: none; display: none; }
 #ckRing { position: absolute; box-sizing: border-box; border-radius: 50%; border: 2px dashed rgba(241,238,228,0.4); transition: opacity 0.6s; } #ckGrab.used #ckRing { opacity: 0; }
 #touch.m-ck #ckGrab { display: block; }
+#ckDot { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; box-sizing: border-box; border-radius: 50%; border: 2px solid rgba(241, 238, 228, 0.55); box-shadow: 0 0 6px rgba(0, 0, 0, 0.35); opacity: 0; transition: opacity 0.2s; pointer-events: none; } #ckDot.on { opacity: 1; } /* where the thumb took the wheel: back there it is straight */
 #touch.m-ck #tWheel { display: none; }
 #touch.m-touch #tL, #touch.m-touch #tR, #touch.m-tilt #tL, #touch.m-tilt #tR { display: none; }
 #touch.m-tilt #tCal { display: grid !important; }
@@ -611,7 +613,7 @@ body.wheelsteer #steerBar { display: none; } /* (the wheel under the thumb shows
 </div></div>
 
 <div id="hub" hidden>
-  <span class="hubver">v12.5</span>
+  <span class="hubver">v12.6</span>
   <div class="hubbox">
     <h1 class="hubt">GREEN<span>HELL</span></h1>
     <p class="hubsub">Choose what to play</p>
@@ -827,7 +829,7 @@ body.wheelsteer #steerBar { display: none; } /* (the wheel under the thumb shows
   <div class="steerOpts" role="group" aria-label="Steering">
     <button class="seg" id="st-buttons" aria-pressed="true">Buttons or keys<span>Arrow keys, or the left/right pads on a phone</span></button>
     <button class="seg" id="st-tilt" aria-pressed="false">Tilt the phone<span>Hold it landscape and turn it like a wheel</span></button>
-    <button class="seg" id="st-touch" aria-pressed="false">On-screen wheel<span>Drag the wheel round with your thumb</span></button>
+    <button class="seg" id="st-touch" aria-pressed="false">On-screen wheel<span>Turn it with your thumb</span></button>
     <button class="seg" id="st-wheel" aria-pressed="false">Racing wheel<span>USB wheel and pedals</span></button>
   </div>
   <div class="cset" data-for="buttons" hidden><p class="msg">Keyboard: W/S or arrows for throttle and brake, A/D or arrows to steer. On a phone, the pads on screen. A game controller works in any mode.</p></div>
@@ -837,8 +839,8 @@ body.wheelsteer #steerBar { display: none; } /* (the wheel under the thumb shows
     <p class="msg" id="tiltMsg"></p>
   </div>
   <div class="cset" data-for="touch" hidden>
-    <div class="row">Full lock at <input type="range" id="touchRange" min="45" max="180" step="5"> <b id="touchRangeV" class="num"></b></div>
-    <p class="msg">The wheel sits bottom-left and the pedals bottom-right. Let go and it springs back to centre. In the cockpit view you hold the car's own steering wheel instead: put your thumb on it, or anywhere beside it, and turn.</p>
+    <div class="row">Quick <input type="range" id="touchRange" aria-label="How far the thumb moves for full lock" min="60" max="180" step="5"> Calm</div>
+    <p class="msg">Wherever you put your thumb down is straight ahead; a small ring marks the spot. Turn from there, and back at the ring the wheel is straight again. Let go and it straightens by itself. In the cockpit view you turn the car's own wheel, with your thumb on it or anywhere beside it.</p>
   </div>
   <div class="cset" data-for="wheel" hidden>
     <p class="msg" id="padName"></p>
@@ -866,7 +868,8 @@ body.wheelsteer #steerBar { display: none; } /* (the wheel under the thumb shows
     <path d="M10 50 H38 M62 50 H90 M50 62 V93" stroke="#f1eee4" stroke-width="7" opacity="0.85"/>
     <circle cx="50" cy="50" r="13" fill="rgba(10,18,14,0.75)" stroke="#f1eee4" stroke-width="3"/>
     <rect x="46" y="3" width="8" height="10" fill="#f2c230"/></g></svg></div>
-  <div id="ckGrab" aria-label="Steering wheel: drag it round"><i id="ckRing"></i></div>
+  <div id="ckGrab" aria-label="Steering wheel: turn it with your thumb"><i id="ckRing"></i></div>
+  <i id="ckDot"></i>
   <div class="pad" id="tCal">CENTRE</div>
   <div class="pad" id="tL"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></div>
   <div class="pad" id="tR"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></div>
@@ -3771,7 +3774,7 @@ void main(){
       }
     }
     vec4 bk=vec4(0.0); if(u_brk.x>0.0 && !inside && (mt==0||mt==2||mt==7||mt==8)){ bk=breakage(v_lp, ln, length(fwidth(v_lp))); base=mix(base, base*0.45+0.4, max(bk.y,bk.w*0.6)); base=mix(base, vec3(0.05), bk.z*0.85); base*=1.0-0.94*bk.x; }
-    vec2 sp; vec3 T1, T2;
+    vec2 sp; vec3 T1, T2; vec3 facet=cross(dFdx(v_lp),dFdy(v_lp)); if(mt==30) al=abs(facet); // (a sleeve is a tube one unit long, stretched to the arm: by its normals the weave on the slopes of its folds would be laid on along the arm, a comb of stripes)
     if(al.x>al.y && al.x>al.z){ sp=v_lp.zy; T1=vec3(0,0,1); T2=vec3(0,1,0); }
     else if(al.y>al.z){ sp=v_lp.xz; T1=vec3(1,0,0); T2=vec3(0,0,1); }
     else { sp=v_lp.xy; T1=vec3(1,0,0); T2=vec3(0,1,0); }
@@ -8781,7 +8784,13 @@ function racerArms(ck, spec, sh, kit, o) {
   const rf = (t, a) => lin([[0.029, 0], [0.033, 0.08], [0.037, 0.19], [0.0345, 0.215], [0.0355, 0.25], [0.04, 0.5], [0.044, 0.8], [0.0465, 1.0]], t) + (t < 0.25 ? 0 : folds(t, a, 8.5) * (0.0009 + 0.0021 * dvS(0.6, 0.98, t)) * dvS(0.25, 0.3, t)), ru = (t, a) => 0.0455 + 0.0085 * t + folds(t, a, 8) * (0.001 + 0.0022 * (1 - dvS(0.02, 0.4, t)));
   ck.foreArm = sleeve(rf, [0, 0.08, 0.14, 0.189, 0.19, 0.215, 0.249, 0.25, ...dvLs(0.27, 1, 32)], (t, st) => t < 0.1895 ? gl : t < 0.2495 ? gc : st ? kit.a : kit.main); pipe2(ck.foreArm, rf, 0.256, 1, 26);
   ck.upperArm = sleeve(ru, [...dvLs(0, 0.6, 20), 0.601, ...dvLs(0.62, 1, 12)], (t, st) => st || t > 0.6005 ? kit.a : kit.main); pipe2(ck.upperArm, ru, 0, 0.6, 18); { const g = ck.upperArm, b0 = g.count; ovalBar(g, dvLs(0, 6.2832, 24).map(a => { const q = ru(0.6, a) + 0.0004; return [0.6, Math.sin(a) * q, Math.cos(a) * q]; }), 0.0017, 0.0055, [1, 0, 0], bc, 5, { open: true }); for (let i = b0; i < g.count; i++) { g.u[i * 2] = base; g.u[i * 2 + 1] = bm; } }
-  ck.joint = new GeoBuilder(); roundBlock(ck.joint, [0, 0, 0], I, [0.047, 0.047, 0.047], 0.047, kit.main[0], false, 3); for (let i = 0; i < ck.joint.count; i++) { ck.joint.u[i * 2] = base; ck.joint.u[i * 2 + 1] = kit.main[1]; }
+  // the elbow: a ball along x, on which the stripe and its piping run on, as wide as on the sleeves (so a bent arm shows no gap in them). In a sleeve's
+  // units, one long for ln metres, so its weave is as fine as theirs
+  { const g = ck.joint = new GeoBuilder(), ln = 0.277, rr = 0.0472, hw = 0.0455 * Math.sin(w), X = dvLs(-1, 1, 14).map(v => rr * Math.sin(v * Math.PI / 2)), q = x => Math.sqrt(Math.max(0, rr * rr - x * x)), wd = x => Math.asin(Math.min(1, hw / Math.max(1e-6, q(x))));
+    [[x => top - wd(x), x => top + wd(x), 4, true], [x => top + wd(x), x => top + 2 * Math.PI - wd(x), 17, false]].forEach(([a0, a1, n, st]) => { const b = g.count, m = X.length, [cl, mt] = st ? kit.a : kit.main;
+      for (let k = 0; k <= n; k++) for (const x of X) { const a = a0(x) + (a1(x) - a0(x)) * k / n, c = Math.cos(a) * q(x), s = Math.sin(a) * q(x); g.vert([x / ln, s, c], norm([x / ln, s, c]), cl, [base, mt]); }
+      for (let k = 0; k < n; k++) for (let i = 0; i < m - 1; i++) { const p = b + k * m + i, xm = (X[i] + X[i + 1]) / 2, a = a0(xm) + (a1(xm) - a0(xm)) * (k + 0.5) / n, out = [xm, Math.sin(a) * q(xm), Math.cos(a) * q(xm)]; triFacing(g, p, p + 1, p + m + 1, out); triFacing(g, p, p + m + 1, p + m, out); } });
+    const b0 = g.count; [-1, 1].forEach(s => ovalBar(g, dvLs(-0.036, 0.036, 12).map(x => { const a = top + s * wd(x), z = q(x) + 0.0005; return [x / ln, Math.sin(a) * z, Math.cos(a) * z]; }), 0.0016, 0.0016, [0, 1, 0], bc, 5)); for (let i = b0; i < g.count; i++) { g.u[i * 2] = base; g.u[i * 2 + 1] = bm; } }
   ck.arm = { wrist: [[wrist[0], wrist[1], -wrist[2]], wrist], sh: [[sh[0], sh[1], sh[2] - (o.sh || 0.2)], [sh[0], sh[1], sh[2] + (o.sh || 0.2)]], ua: 0.29, fa: 0.265, pole: [[-0.25, -1, -(o.pole || 0.7)], [-0.25, -1, o.pole || 0.7]] };
 }
 // a driver sitting in a closed car. V(x, y, z): from his seat to the car; yS: the seat, yHead: the middle of his head
@@ -14902,23 +14911,57 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
     tilt.s += (v - tilt.s) * 0.45;
     return tilt.s;
   }
-  // on-screen wheel: drag it round with a thumb (or mouse); it springs back to centre when let go
-  const vw = { ang: 0, held: false, id: null, prev: 0, px: 0, py: 0 };
+  // on-screen wheel: turned with a thumb (or mouse); it springs back to centre when let go. x, y: where the thumb is; g: how it took the wheel
+  const vw = { ang: 0, held: false, id: null, x: 0, y: 0, g: null, left: 0 };
   // in the cockpit view the car's own wheel is the control: ckG tracks where its hub is on screen
   const ckG = { on: false, x: 0, y: 0, r: 60, key: '' };
+  CT.touchRange = Math.max(60, Math.min(180, +CT.touchRange || 120));
   const vwRange = () => ckG.on ? car.spec.cockpit.turn : CT.touchRange * Math.PI / 180; // cockpit: the real wheel's lock-to-centre turn
+  // ---- a thumb on the wheel: where it is counts, not how far it has moved ----
+  // Where it is put down is straight ahead, and back there the wheel is straight again, whatever lay in between. (Its movements used to be
+  // added up. What went past the stop was lost, and after a hard turn the wheel stood crooked until it was let go.) From there the wheel
+  // turns as far as the thumb goes along the rim: near straight the rim stays right under it, toward the stop it turns faster than the
+  // thumb, so that full lock is in reach. It need not follow the rim: sliding sideways, up and down, or swinging from the hand all count
+  // the same. Only straight to the hub or away from it, which would not turn a wheel, counts for nothing.
+  // x, y: the thumb; hx, hy, r: the wheel's hub and rim on the screen (px); lim: its angle at the stop; way: px to there, at most; W, H: the
+  // screen; round: there is room for the thumb all round the wheel; calm: how far it goes for the same angle (1: as far as the rim)
+  function takeWheel(x, y, hx, hy, r, lim, way, W, H, round, calm = 1) {
+    const d = Math.hypot(x - hx, y - hy), T = Math.min(r * lim, way) * calm, near = Math.max(0, Math.min(1, (d / r - 0.15) / 0.3));
+    // where on the rim: 0 at the top, negative left of it (in the middle of the wheel: as if at the top). With a phone held sideways there is no
+    // way round below. There, anywhere left of the wheel's top, up and to the right turn it right, down and to the left turn it left
+    const at = Math.atan2(x - hx, hy - y) * near * near * (3 - 2 * near), phi = round ? Math.max(-2.1, Math.min(2.1, at)) : Math.max(-1.05, Math.min(1.05, at * 2)), ux = Math.cos(phi), uy = Math.sin(phi);
+    // how far the thumb can go on each side before it comes to the edge of the screen: with less room than it takes, the stop comes earlier
+    const room = k => { let m = 0; for (let a = -1; a < 1.01; a += 0.25) { const cx = k * (ux * Math.cos(a) - uy * Math.sin(a)), cy = k * (ux * Math.sin(a) + uy * Math.cos(a)); m = Math.max(m, Math.min(((cx > 0 ? W - x : x) - 18) / Math.max(1e-3, Math.abs(cx)), ((cy > 0 ? H - y : y) - 18) / Math.max(1e-3, Math.abs(cy)))); } return Math.max(Math.min(T, 80), Math.min(T, m * 0.92)); };
+    return { x, y, ux, uy, lim, full: r * lim * calm, R: Math.max(r, Math.min(r * 2.2, d)), TR: room(1), TL: room(-1), side: 0, far: 0, th: 0, by: 1 };
+  }
+  function wheelUnder(g, x, y) { // the wheel's angle with the thumb at x, y (right positive)
+    const dx = x - g.x, dy = y - g.y, c = Math.hypot(dx, dy), t = dx * g.ux + dy * g.uy, n = dy * g.ux - dx * g.uy; // (t along the rim, n toward the hub)
+    let s = 0, way = Math.sign(t);
+    if (c > 0.01) {
+      const q = Math.min(0.85, c / g.R / 2), ac = Math.asin(q), b = Math.min(0.6, ac), off = Math.atan2(n, Math.abs(t)) - b; // off: how far it strays from the rim, seen from where it started
+      const e = Math.min(1, (1 - Math.abs(off) / (Math.PI / 2 - Math.sign(off) * b)) * 4); s = c * (q > 0.01 ? ac / q : 1) * e * (1.5 - 0.5 * e * e);
+      // taken round the wheel, however far, it is all one turn, past the point opposite too. (th: its angle about the hub; by: how close it has
+      // come to that. Close by it would whirl round, so there only the above counts)
+      const th = Math.atan2(t, g.R - n); g.th += wrapA(th - g.th); g.by = Math.min(g.by, Math.hypot(t, g.R - n) / g.R);
+      const w = Math.max(0, Math.min(1, (g.by - 0.35) * 4)); if (!w || c < 40) g.th = th; if (Math.abs(g.th) > 3) { way = Math.sign(g.th); if (Math.abs(g.th) > Math.PI) s = 0; }
+      s = Math.max(s, Math.abs(g.th) * g.R * w);
+    }
+    const a = s <= 4 ? 0 : s - 4 * Math.exp((4 - s) / 10), side = a ? way : 0; // (a light catch at straight)
+    if (side !== g.side) { g.side = side; g.far = 0; } if (!side) return 0;
+    // (past the stop: the way back begins at once and still ends where it began)
+    const T = side > 0 ? g.TR : g.TL; g.far = Math.min(T * 1.6, Math.max(g.far, a)); const u = Math.min(1, a / Math.max(T, g.far)), p = Math.min(1, T / g.full);
+    return side * g.lim * (p * u + (1 - p) * u * u * u);
+  }
   [$('tWheel'), $('ckGrab')].forEach((el, k) => {
-    const angleOf = e => { const r = el.getBoundingClientRect(); return Math.atan2(e.clientX - (r.left + r.width / 2), -(e.clientY - (r.top + r.height / 2))); };
-    // the car's own wheel: it can be taken anywhere round it, not just on the rim. What counts is how far the thumb goes round the
-    // hub, measured at the rim: further out it turns the wheel no slower, and near the hub it doesn't make it jump
-    const turned = e => { const rx = (e.clientX + vw.px) / 2 - ckG.x, ry = (e.clientY + vw.py) / 2 - ckG.y, d = Math.hypot(rx, ry) || 1, dx = e.clientX - vw.px, dy = e.clientY - vw.py; return (rx * dy - ry * dx) / d / Math.max(ckG.r * 0.6, Math.min(ckG.r * 1.1, d)); };
-    el.addEventListener('pointerdown', e => { e.preventDefault(); if (vw.held && el.hasPointerCapture && el.hasPointerCapture(vw.id)) return; try { el.setPointerCapture(e.pointerId); } catch (x) { } vw.held = true; vw.id = e.pointerId; vw.prev = angleOf(e); vw.px = e.clientX; vw.py = e.clientY; if (k) el.classList.add('used'); });
-    el.addEventListener('pointermove', e => {
-      if (!vw.held || e.pointerId !== vw.id) return;
-      const a = angleOf(e), lim = vwRange();
-      vw.ang = Math.max(-lim, Math.min(lim, vw.ang + (k ? turned(e) : wrapA(a - vw.prev)))); vw.prev = a; vw.px = e.clientX; vw.py = e.clientY;
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault(); if (vw.held && el.hasPointerCapture && el.hasPointerCapture(vw.id)) return; try { el.setPointerCapture(e.pointerId); } catch (x) { }
+      const W = innerWidth, H = innerHeight, x = vw.x = e.clientX, y = vw.y = e.clientY, b = el.getBoundingClientRect(); vw.held = true; vw.id = e.pointerId; vw.left = vw.ang;
+      // (the car's own wheel can be taken anywhere round it, not just on the rim; full lock is some 28 mm of thumb away, 33 with the phone upright, or as set under Controls)
+      vw.g = k ? takeWheel(x, y, ckG.x, ckG.y, ckG.r, vwRange(), H > W ? 200 : 170, W, H, H > W, CT.touchRange / 120) : takeWheel(x, y, b.left + b.width / 2, b.top + b.height / 2, b.width * 0.43, vwRange(), 1e4, W, H, true);
+      if (k) el.classList.add('used'); const dot = $('ckDot'), o = $('touch').getBoundingClientRect(); dot.style.left = x - o.left + 'px'; dot.style.top = y - o.top + 'px'; dot.classList.add('on');
     });
-    const up = e => { if (e.pointerId === vw.id) { vw.held = false; vw.id = null; } };
+    el.addEventListener('pointermove', e => { if (vw.held && e.pointerId === vw.id) { vw.x = e.clientX; vw.y = e.clientY; } });
+    const up = e => { if (e.pointerId === vw.id) { vw.held = false; vw.id = vw.g = null; $('ckDot').classList.remove('on'); } };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
   });
   // find the steering wheel as the camera sees it (last frame's camera): the area round it takes the thumb, and until it has been
@@ -14932,12 +14975,18 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
       return c[2] > 0.01 ? [rc.left + (c[0] / c[2] * 0.5 + 0.5) * rc.width, rc.top + (0.5 - c[1] / c[2] * 0.5) * rc.height] : null; };
     const hub = at(0, 0), side = at(0, rim[2]), top = at(rim[1], 0), low = at(rim[0], 0); if (!hub || !side || !top || !low) return;
     ckG.x = hub[0]; ckG.y = hub[1]; ckG.r = Math.max(40, side[0] - hub[0]);
-    const up = innerHeight > innerWidth, r = ckG.r, el = $('ckGrab'), L = up ? 0 : Math.max(0, hub[0] - Math.max(230, r * 3.2)), Rt = up ? innerWidth : Math.min(innerWidth, hub[0] + r * 2.2), T = Math.max(0, hub[1] - r * 1.8), B = innerHeight;
+    const up = innerHeight > innerWidth, r = ckG.r, el = $('ckGrab'), L = up ? 0 : Math.max(0, hub[0] - Math.max(230, r * 3.2)), Rt = up ? innerWidth : Math.min(innerWidth, hub[0] + r * 2.2), T = Math.max(0, hub[1] - r * (up ? 1.8 : 2.2)), B = innerHeight;
     const cy = (top[1] + low[1]) / 2, ry = Math.max((low[1] - top[1]) / 2, r * 0.8), q = [L, T, Rt - L, B - T, hub[0] - L, cy - T, r * 1.16, ry * 1.13].map(Math.round), key = q.join();
     if (key !== ckG.key) { ckG.key = key; const st = el.style, rg = $('ckRing').style; st.transform = 'translate(' + q[0] + 'px,' + q[1] + 'px)'; st.width = q[2] + 'px'; st.height = q[3] + 'px'; rg.left = q[4] - q[6] + 'px'; rg.top = q[5] - q[7] + 'px'; rg.width = q[6] * 2 + 'px'; rg.height = q[7] * 2 + 'px'; }
   }
   function updateWheelUI(dt) {
-    if (!vw.held && dt > 0) vw.ang *= Math.exp(-dt * 8);
+    if (vw.held && vw.g) {
+      // (left: what the wheel was still turned by when the thumb took it. That goes in a moment, slower in a slide, where the car had it in
+      // opposite lock: there it would be too sudden. A thumb that turns the same way takes over from it, one that turns the other way adds to it)
+      const lim = vwRange(), a = wheelUnder(vw.g, vw.x, vw.y), l = vw.left *= Math.exp(-dt * 10 / (1 + 4 * Math.min(1, Math.abs(car.beta || 0) * 3)));
+      vw.ang = Math.max(-lim, Math.min(lim, a * l > 0 ? Math.sign(a) * Math.max(Math.abs(a), Math.abs(l)) : a + l));
+    }
+    else if (!vw.held && dt > 0) vw.ang *= Math.exp(-dt * 8);
     $('tWheelG').style.transform = 'rotate(' + vw.ang.toFixed(3) + 'rad)';
   }
   // racing wheel and pedals (Gamepad API); axes and buttons are mapped by pressing them in the Controls panel
@@ -14999,7 +15048,7 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
     STEER_MODES.forEach(m => $('st-' + m).setAttribute('aria-pressed', CT.steer === m ? 'true' : 'false'));
     document.querySelectorAll('#ctrl [data-for]').forEach(el => { el.hidden = el.dataset.for !== CT.steer; });
     $('tiltRange').value = CT.tiltRange; $('tiltRangeV').textContent = CT.tiltRange + '°'; $('tiltInv').checked = CT.tiltInv;
-    $('touchRange').value = CT.touchRange; $('touchRangeV').textContent = CT.touchRange + '°';
+    $('touchRange').value = CT.touchRange;
     $('wheelRot').value = String(CT.wheelRot); $('wheelLock').value = CT.wheelLock; $('wheelLockV').textContent = CT.wheelLock + '°';
     const p = wheelPad(), m = CT.map;
     $('padName').textContent = p ? 'Found: ' + p.id.slice(0, 70) : 'No wheel found yet. Plug it in and press a pedal or button.';
@@ -15179,6 +15228,9 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
   // than the driver's own, just as far as it takes for all of this car's wheel to show above the pedals (held upright) or above
   // the screen's edge (sideways). The picture is moved on the film for that, as a view camera does it, more than the camera is
   // tipped: the road stays level ahead and the uprights upright. x, y: where straight ahead lies on the screen (px)
+  // Sideways, the left thumb has to reach the wheel from the edge of the screen: there he sits closer to it than that, which makes the
+  // wheel larger but not the road (the lens is the same), and to the left, as in a car that is driven from the left. The wheel's lower
+  // edge may leave the screen for it. (A wheel that is large already, the formula car's, only moves over)
   function phoneSeat(ck, v) {
     const W = innerWidth, H = innerHeight; if (!(W > 99 && H > 99)) return null; // (not on screen)
     const up = H > W, R0 = ck.rim || [-0.16, 0.16, 0.17], sn = Math.sin(ck.tilt), cs = Math.cos(ck.tilt);
@@ -15188,8 +15240,9 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
     // the lens: wide enough to see the road well past the wheel; where the wheel leaves room for it, longer, so the road is larger
     let f = Math.min((up ? W * 1.17 : H * 0.8), Math.max((up ? W * 1.08 : H * 0.75), fit(xl))) * wide, back = yl / Math.tan(tip + Math.atan((foot - road) / f - tt)) - xl;
     if (back > 0.22) { back = 0.22; f = fit(xl + back); }
-    back = Math.max(0, back);
-    return { f, tip, back, w: W, h: H, x: W * (up ? 0.5 : 0.45), y: road + f * tt };
+    if (up || CT.steer !== 'touch') { back = Math.max(0, back); return { f, tip, back, w: W, h: H, x: W * (up ? 0.5 : 0.45), y: road + f * tt }; }
+    const far = ck.wheelPos[0] - ck.eye[0] + Math.max(-0.08, back), big = Math.max(1, Math.min(1.2, 0.31 * H * far / (f * R0[2])));
+    return { f, tip, back: far / big - ck.wheelPos[0] + ck.eye[0], w: W, h: H, x: W * 0.34, y: road + f * tt };
   }
   const seatOn = () => isTouch && (CT.steer === 'touch' || Math.min(innerWidth, innerHeight) <= 520);
   function camProj(near, far) {
@@ -15740,9 +15793,9 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
     const Mw = M4.mul(M4.mul(M4.trans(ck.wheelPos[0], ck.wheelPos[1], ck.wheelPos[2]), M4.rotZ(ck.tilt)), M4.rotX(aH));
     const O = Object.assign({ spec: 0.3 }, M), sh = p => Mb ? [0, 1, 2].map(i => Mb[i] * p[0] + Mb[4 + i] * p[1] + Mb[8 + i] * p[2] + Mb[12 + i]) : p;
     R.draw(mdl.gloves, Object.assign({}, O, { model: M4.mul(mtx, Mw) }));
-    const seg = (P, Q) => { // a matrix taking the unit tube (x 0..1) from P to Q
+    const seg = (P, Q, y0) => { // a matrix taking the unit tube (x 0..1) from P to Q; its stripe on top, or where y0 says
       const d = sub(Q, P), len = Math.hypot(d[0], d[1], d[2]) || 1e-3, f = d.map(v => v / len);
-      const z = norm(cross(f, Math.abs(f[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), y = cross(z, f), m = new Float32Array(16);
+      const z = norm(cross(f, y0 || (Math.abs(f[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]))), y = cross(z, f), m = new Float32Array(16);
       m[0] = f[0] * len; m[1] = f[1] * len; m[2] = f[2] * len; m[4] = y[0]; m[5] = y[1]; m[6] = y[2]; m[8] = z[0]; m[9] = z[1]; m[10] = z[2];
       m[12] = P[0]; m[13] = P[1]; m[14] = P[2]; m[15] = 1; return m;
     };
@@ -15752,10 +15805,13 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
       const x = (A.ua * A.ua - A.fa * A.fa + L * L) / (2 * L), h = Math.sqrt(Math.max(0, A.ua * A.ua - x * x));
       const pl = A.pole[k], pd = pl[0] * u[0] + pl[1] * u[1] + pl[2] * u[2], pp = norm([pl[0] - u[0] * pd, pl[1] - u[1] * pd, pl[2] - u[2] * pd]);
       const E = [0, 1, 2].map(i => S[i] + u[i] * x + pp[i] * h);
-      R.draw(mdl.foreArm, Object.assign({}, O, { model: M4.mul(mtx, seg(W, E)) }));
-      R.draw(mdl.upperArm, Object.assign({}, O, { model: M4.mul(mtx, seg(E, S)) }));
-      R.draw(mdl.joint, Object.assign({}, O, { model: M4.mul(mtx, M4.trans(E[0], E[1], E[2])) }));
-      R.draw(mdl.joint, Object.assign({}, O, { model: M4.mul(mtx, M4.trans(S[0], S[1], S[2])) }));
+      // (the stripe runs on over the elbow: from the top of the forearm, turned only as far as the arm bends)
+      const f1 = norm(sub(E, W)), f2 = norm(sub(S, E)), fm = norm([f1[0] + f2[0], f1[1] + f2[1], f1[2] + f2[2]]), m1 = seg(W, E), y1 = [m1[4], m1[5], m1[6]];
+      const bend = to => { const x = cross(f1, to), c = 1 + f1[0] * to[0] + f1[1] * to[1] + f1[2] * to[2], xy = cross(x, y1), k = (x[0] * y1[0] + x[1] * y1[1] + x[2] * y1[2]) / Math.max(0.05, c); return y1.map((v, i) => v * (c - 1) + xy[i] + x[i] * k); };
+      const y2 = bend(f2), ball = (P, f, y) => { const m = seg(P, [P[0] + f[0] * 0.277, P[1] + f[1] * 0.277, P[2] + f[2] * 0.277], y); R.draw(mdl.joint, Object.assign({}, O, { model: M4.mul(mtx, m) })); };
+      R.draw(mdl.foreArm, Object.assign({}, O, { model: M4.mul(mtx, m1) }));
+      R.draw(mdl.upperArm, Object.assign({}, O, { model: M4.mul(mtx, seg(E, S, y2)) }));
+      ball(E, fm, bend(fm)); ball(S, f2, y2);
     }
   }
   // a body loaded from a .glb: no livery (its own colours), wheels steer and spin if the model has them
@@ -16124,7 +16180,7 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
   if (!('serviceWorker' in navigator)) { say('This browser can\u2019t save the game for offline play.', 'no'); return; }
   // a new version comes in the background while the game is open; it starts with the next start, or with a tap on this word
   // (the worker says which version it holds, when asked and when it takes over: another one than this page's means a newer one)
-  const BUILD = 'green-hell-12.5-27a70c8c'; let reg = null, asked = performance.now(), fresh = false;
+  const BUILD = 'green-hell-12.6-deec9e2d'; let reg = null, asked = performance.now(), fresh = false;
   navigator.serviceWorker.addEventListener('message', e => { if (fresh || !e.data || !e.data.build || e.data.build === BUILD) return; fresh = true; say('New version ready. Tap here to start it', 'new'); el.onclick = () => location.reload(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && reg && performance.now() - asked > 6e5) { asked = performance.now(); reg.update().catch(() => { }); } }); // (back in the game after a while: anything new?)
   const saved = () => { if (fresh) return; say(app ? 'Saved on this phone: plays without internet' : ios ? '' : 'Saved in this browser: plays without internet', 'ok'); try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); } catch (e) { } };
