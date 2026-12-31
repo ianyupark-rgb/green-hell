@@ -613,7 +613,7 @@ body.wheelsteer #steerBar { display: none; } /* (the wheel under the thumb shows
 </div></div>
 
 <div id="hub" hidden>
-  <span class="hubver">v12.6</span>
+  <span class="hubver">v12.7</span>
   <div class="hubbox">
     <h1 class="hubt">GREEN<span>HELL</span></h1>
     <p class="hubsub">Choose what to play</p>
@@ -6650,7 +6650,7 @@ const CARS = [
     mu: 1.75, peakF: 0.09, peakR: 0.09, rearMu: 1.05, Iz: 0.9, slipDen: 5, loadSens: 0.17, relax: 0.4, suspHz: 3.0,
     torque: [[3000, 420], [6000, 600], [9000, 640], [11000, 650], [12000, 600], [12500, 560]], idle: 4000, redline: 12500,
     gears: [3.2, 2.55, 2.1, 1.82, 1.6, 1.43, 1.29, 1.17], final: 4.15, shift: 0.03,
-    cda: 1.3, cla: 4.6, aeroBal: 0.44, brakeG: 2.2, bias: 0.58, abs: false, lock: 0.42, rollK: 0.006, cyl: 6, tone: 1.0,
+    cda: 1.3, cla: 4.6, aeroBal: 0.44, brakeG: 2.2, bias: 0.58, abs: false, lock: 0.42, rollK: 0.0012, cyl: 6, tone: 1.0,
   },
   {
     id: 'arden', livery: [1, 0.32, 0.24, 0], caliper: [0.95, 0.75, 0.08], engineOpt: true, name: 'Apex GT3 EVO', kind: 'GT3 race car', blurb: 'Slick tyres, a big rear wing and heavy downforce: the faster you go, the harder it grips. Its flat-six screams to 9,000 rpm and launch control gets it off the line. This is the lap-record car.',
@@ -6661,7 +6661,7 @@ const CARS = [
     // (a high-revving V8: power keeps building to 8,500 and it pulls to a 9,000 rpm limiter; launch control holds 6,000)
     torque: [[1000, 300], [3000, 445], [5000, 520], [6500, 545], [7500, 535], [8500, 500], [9000, 465]], idle: 1100, redline: 9000, launch: 6000,
     gears: [3.1, 2.25, 1.75, 1.42, 1.18, 1.0], final: 3.61, shift: 0.05,
-    cda: 1.05, cla: 2.7, aeroBal: 0.42, brakeG: 1.48, bias: 0.6, abs: true, lock: 0.5, rollK: 0.012, cyl: 8, tone: 0.9,
+    cda: 1.05, cla: 2.7, aeroBal: 0.42, brakeG: 1.48, bias: 0.6, abs: true, lock: 0.5, rollK: 0.004, cyl: 8, tone: 0.9,
   },
   {
     id: 'super', road: true, mid: true, livery: [0, 0, 0, 0], caliper: [0.9, 0.7, 0.1], name: 'Apex V12', kind: 'Supercar', blurb: 'A low, wide, mid-engined supercar built around a naturally aspirated V12: 810 hp with no turbos, a 9,500 rpm limiter and a wail that keeps rising all the way there. It sits low on wide tyres with a wing and a deep diffuser, so it stays planted through the fast corners.',
@@ -6672,7 +6672,7 @@ const CARS = [
     // (a naturally aspirated V12: torque builds steadily to 6,750 rpm, power to 9,000, and it pulls on to a 9,500 rpm limiter)
     torque: [[1000, 400], [2500, 540], [4000, 630], [5500, 690], [6750, 720], [8000, 700], [9000, 640], [9500, 600]], idle: 1000, redline: 9500,
     gears: [3.45, 2.38, 1.8, 1.43, 1.18, 1.0, 0.86], final: 3.55, shift: 0.06,
-    cda: 0.8, cla: 1.3, aeroBal: 0.41, brakeG: 1.42, bias: 0.6, abs: true, lock: 0.55, rollK: 0.011, cyl: 12, tone: 1.0, sndKey: 'v12na', simMu: 1.22, tyreP: 2.3,
+    cda: 0.8, cla: 1.3, aeroBal: 0.41, brakeG: 1.42, bias: 0.6, abs: true, lock: 0.55, rollK: 0.0052, cyl: 12, tone: 1.0, sndKey: 'v12na', simMu: 1.22, tyreP: 2.3,
   },
   // ---- drift cars: rear drive, big steering lock, self-aligning steering, tyres that slide progressively
 
@@ -6684,7 +6684,7 @@ const CARS = [
     mu: 1.1, peakF: 0.11, peakR: 0.11, tireC: 1.12, Iz: 0.95, loadSens: 0.08, relax: 0.4, suspHz: 1.8,
     torque: [[1000, 320], [2500, 560], [4000, 690], [6000, 700], [7300, 620], [8000, 560]], idle: 950, redline: 8000,
     gears: [3.3, 2.1, 1.5, 1.18, 1.0, 0.85], final: 3.6, shift: 0.08,
-    cda: 0.62, cla: 0.25, aeroBal: 0.45, brakeG: 1.2, bias: 0.6, abs: false, lock: 1.0, rollK: 0.025, cyl: 6, tone: 1.0,
+    cda: 0.62, cla: 0.25, aeroBal: 0.45, brakeG: 1.2, bias: 0.6, abs: false, lock: 1.0, rollK: 0.0095, cyl: 6, tone: 1.0,
     caster: 0.85, steerBoost: 1.9, spinK: 11, turbo: { tau: 0.85, nb: 0.45 }, // (one big turbo: lots of lag below 4,000 rpm)
     launch: 4800, lcBand: 360, // (launch control with anti-lag: it holds the revs in the turbo's range and builds full boost before the car moves)
   },
@@ -6736,8 +6736,8 @@ function makeCustomSpec(cfg) {
   const color = hexRgb(cfg.paint), accentPick = hexRgb(cfg.accent), accent = mono ? color : accentPick;
   const rims = { accent: accentPick, black: [0.06, 0.06, 0.065], silver: [0.72, 0.73, 0.75], bronze: [0.5, 0.36, 0.16], white: [0.9, 0.9, 0.9] };
   const tyre = drift
-    ? { abs: false, mu: 1.1, peakF: 0.11, peakR: 0.11, tireC: 1.12, Iz: 0.95, lock: 1.0, caster: 0.85, steerBoost: 1.9, spinK: 11, brakeG: 1.2, rollK: 0.025, loadSens: 0.08, relax: 0.4, suspHz: 1.8 }
-    : { abs: true, mu: 1.38, peakF: 0.09, peakR: 0.09, rearMu: 1.06, Iz: 1.0, lock: 0.55, brakeG: 1.4, rollK: 0.016, loadSens: 0.11, relax: 0.45, suspHz: 2.2 };
+    ? { abs: false, mu: 1.1, peakF: 0.11, peakR: 0.11, tireC: 1.12, Iz: 0.95, lock: 1.0, caster: 0.85, steerBoost: 1.9, spinK: 11, brakeG: 1.2, rollK: 0.0095, loadSens: 0.08, relax: 0.4, suspHz: 1.8 }
+    : { abs: true, mu: 1.38, peakF: 0.09, peakR: 0.09, rearMu: 1.06, Iz: 1.0, lock: 0.55, brakeG: 1.4, rollK: 0.0062, loadSens: 0.11, relax: 0.45, suspHz: 2.2 };
   return Object.assign({
     id: 'build', base: 'hayate', name: 'Apex R', kind: (ind === 'na' ? '' : BUILD_IND[ind] + ' ') + E.name + (drift ? ' · drift' : ' · track'),
     livery: cfg.livery === 'clean' || mono ? [0, 0, 0, 0] : cfg.livery === 'twotone' ? [1, 0.32, 0.24, 0] : [2, 0.5, 0, 0], caliper: accentPick, drift,
@@ -6763,7 +6763,7 @@ const KART_SPEC = {
   torque: [[1000, 15], [1800, 19.5], [2600, 21.9], [3200, 22.3], [4000, 21.2], [4800, 19.3], [5050, 0]], idle: 1400, redline: 5400,
   gears: [1], final: 3.04, shift: 0.05, cc: [1900, 2500],
   // (a rental kart brakes its rear axle only, through one disc on the axle: about two thirds of a g before the rear tyres lock)
-  eff: 0.94, cda: 0.55, cla: 0, aeroBal: 0.5, bias: 0, brakeG: 0.8, mu: 1.45, peakF: 0.13, peakR: 0.17, rearMu: 1.12, tireC: 1.1, kartStab: 1, Iz: 0.9, lock: 0.62, steerBoost: 2.4, rollK: 0.008, suspHz: 4, cyl: 1, tone: 1,
+  eff: 0.94, cda: 0.55, cla: 0, aeroBal: 0.5, bias: 0, brakeG: 0.8, mu: 1.45, peakF: 0.13, peakR: 0.17, rearMu: 1.12, tireC: 1.1, kartStab: 1, Iz: 0.9, lock: 0.62, steerBoost: 2.4, rollK: 0.004, suspHz: 4, cyl: 1, tone: 1,
   profile: { layout: 'single', hdr: 0.25, hdrVar: 0, banks: 1, cross: 0, pipe: 0.55, muffle: 0.55, rasp: 0.5, intake: 0.75, airbox: 270, trumpet: 700, mech: 1, clat: 0.45, fan: 0.07, shut: 0.34, whine: 0, cam: 0.35, pop: 0, turbo: 0, gain: 0.85 }, // one big cylinder firing every other turn: at 2500 rpm, about twenty separate beats a second
   sndKey: 'kart',
 };
@@ -6810,7 +6810,7 @@ function makeCareerSpec(own, id, name) {
     id: id || 'gz', career: true, name: name || 'Apex Street', kind: (turbo ? (turbo === 'big' ? 'Twin-turbo' : 'Turbo') : 'NA') + ' inline-4',
     blurb: 'Your Ground Zero car: a heavy old coupe with a ' + (turbo ? 'turbocharged' : 'naturally aspirated') + ' inline-4. Win prize money and spend it on parts.',
     layout: 'Front engine', power: hp, weightKg: mass, mass, mu, peakF: 0.1, peakR: 0.1, tireC: undefined, lock: 0.55, caster: 0, steerBoost: 0, spinK: undefined, abs: true,
-    torque: engineTorque(hp, red, turbo === 'big' ? 'twin' : ind), idle: 850, redline: red, final, gears, cda, cla: own.aero ? 0.5 : 0.05, aeroBal: 0.47, brakeG: own.brakes ? 1.25 : 1.0, brakes: own.brakes ? 'sport' : 'road', rollK: 0.03, Iz: 1.0, loadSens: 0.1, relax: 0.55, suspHz: 1.4,
+    torque: engineTorque(hp, red, turbo === 'big' ? 'twin' : ind), idle: 850, redline: red, final, gears, cda, cla: own.aero ? 0.5 : 0.05, aeroBal: 0.47, brakeG: own.brakes ? 1.25 : 1.0, brakes: own.brakes ? 'sport' : 'road', rollK: 0.0125, Iz: 1.0, loadSens: 0.1, relax: 0.55, suspHz: 1.4,
     turbo: turbo ? { tau: turbo === 'big' ? 0.42 : 0.5, nb: +((140 + (own.exhaust ? 15 : 0)) / hp).toFixed(2) } : null, // (a small turbo spools quickly; the twin pair, two small ones, about as fast)
     topKmh: Math.round(Math.min(gearTop * 0.95, dragTop) / 5) * 5, cyl: 4,
     // an old inline-4 with a cast manifold (unequal runners) and a road muffler; the sports exhaust opens it up
@@ -11570,7 +11570,7 @@ class Car {
     this.y = td.Y[i]; this.vy3 = 0; this.air = false; this.airT = 0;
     const v = keepSpeed || 0;
     this.vx = Math.cos(this.yaw) * v; this.vz = -Math.sin(this.yaw) * v;
-    this.r = 0; this.gear = 1; this.neutral = false; this.rpm = this.spec.idle; this.shiftT = 0; this.ax = 0; this.al = 0;
+    this.r = 0; this.gear = 1; this.neutral = false; this.rpm = this.spec.idle; this.shiftT = 0; this.ax = 0; this.al = 0; this.axQ = 0; this.alQ = 0;
     this.steer = 0; this.hint = i; this.spin = [0, 0, 0, 0]; this.spinRate = [0, 0, 0, 0]; this.slipF = 0; this.slipR = 0; this.wheelspin = 0; this.lockup = 0;
     this.tF = 75; this.tR = 75; // tyre temperatures (simulation), straight off the warmers
     this.q = queryTrack(td, this.x, this.z, i); this.hint = this.q.i;
@@ -11861,6 +11861,12 @@ class Car {
       const ex = Math.max(0, Math.abs(beta) - 0.035);
       Tz += this.Iz * s.kartStab * (Math.sign(beta) * ex * 45 + this.bRate * 4);
     }
+    // at speed a car swings on its tyres like a pendulum, the faster it goes the less it is damped, and any quick turn of the wheel sets it
+    // off: at 240 the drift cars turned in half as far again as they were steered, and swung back. That is what feels nervous. So the
+    // swinging (how fast its slip angle changes) is damped, not the turning: it takes its line at once and stays on it. (The rental karts
+    // have had it all along. Not in a drift: there it is the fun)
+    const kW = inp.sim || s.kartStab || this.air || vx < 8 ? 0 : s.drift ? (inp.slides || inp.handbrake ? 0 : 0.32 * vx * Math.max(0, 1 - Math.abs(beta) / 0.16)) : 0.06 * vx;
+    if (kW > 0) Tz += this.Iz * Math.min(20, kW) * (Fl / (m * vx) - this.r);
     // off the throttle or on the brakes the weight comes forward and the tail goes light: a tenth of a second on a key kept the car
     // turning long after it was let go, into the rail. So the car turns no faster than its front wheels are steered to and its tyres can
     // carry it; anything over that is damped away. (Less so with the assists off; lightly on a drift car, only until it slides, and not at all in
@@ -11904,6 +11910,7 @@ class Car {
     this.x += this.vx * dt; this.z += this.vz * dt;
     this.ax += ((Fx / m) - this.ax) * Math.min(1, dt * 8);
     this.al += ((Fl / m) - this.al) * Math.min(1, dt * 8);
+    this.axQ += ((Fx / m) - this.axQ) * Math.min(1, dt * 20); this.alQ += ((Fl / m) - this.alQ) * Math.min(1, dt * 30); // (quicker: for the body's lean)
     this.brakeOn = br > 0.05 && this.gear >= 0 || (this.gear < 0 && inp.throttle > 0.05);
 
     // wheel spin visuals
@@ -11992,12 +11999,14 @@ class Car {
     if (!this.air) for (let k = 0; k < 3; k++) this.up[k] += (this.q.N[k] - this.up[k]) * Math.min(1, dt * 12);
     const ln = Math.hypot(...this.up); this.up = this.up.map(c => c / ln);
     if (!inp.sim) { // (the simulation's roll and pitch come from its own springs)
-      const tRoll = this.air ? this.roll : Math.max(-0.25, Math.min(0.25, this.al / G * s.rollK * 4));
-      const tPitch = this.air ? this.pitch - dt * 0.15 : Math.max(-0.1, Math.min(0.1, this.ax / G * s.rollK * 1.6));
-      // body roll and pitch ride on springs and dampers (about 1.6 Hz, a little under critical damping)
-      const wR = s.suspHz ? s.suspHz * 6.283 : 10, zR = 0.55;
+      // rollK: how soft it is: it leans 4 rollK (rad) for each g, a formula car next to nothing, a GT3 car about 1 degree, a road or drift car
+      // 1 to 3. (Leaning three times that, late and rocking after it, every car felt like a boat)
+      const tRoll = this.air ? this.roll : Math.max(-0.12, Math.min(0.12, this.alQ / G * s.rollK * 4));
+      const tPitch = this.air ? this.pitch - dt * 0.15 : Math.max(-0.06, Math.min(0.06, this.axQ / G * s.rollK * 2.4));
+      // body roll and pitch ride on springs, anti-roll bars and dampers: there with the turn itself, and at rest there
+      const wR = (s.suspHz || 2) * 6.283 * 1.6, zR = 0.8;
       this.rollV += ((tRoll - this.roll) * wR * wR - this.rollV * 2 * zR * wR) * dt; this.roll += this.rollV * dt;
-      this.pitchV += ((tPitch - this.pitch) * wR * wR * 1.2 - this.pitchV * 2 * zR * wR * 1.1) * dt; this.pitch += this.pitchV * dt;
+      this.pitchV += ((tPitch - this.pitch) * wR * wR * 0.7 - this.pitchV * 2 * zR * wR * 0.8) * dt; this.pitch += this.pitchV * dt;
     }
   }
   // ---- simulation handling (see simParams): state, one physics step (4 sub-steps), and its outputs ----
@@ -12118,7 +12127,7 @@ class Car {
     for (let i = 0; i < 4; i++) { this.spin[i] += st.w[i] * dt; this.spinRate[i] = st.w[i]; }
     // body roll and pitch are the springs' own motion
     const rk = s.rollK || 0.012;
-    this.roll = Math.max(-0.25, Math.min(0.25, st.eLat / G * rk * 4)); this.pitch = Math.max(-0.1, Math.min(0.1, st.eLon / G * rk * 1.6 - (st.hz[0] - st.hz[1]) / P.L));
+    this.roll = Math.max(-0.12, Math.min(0.12, st.eLat / G * rk * 4)); this.pitch = Math.max(-0.1, Math.min(0.1, st.eLon / G * rk * 2.4 - (st.hz[0] - st.hz[1]) / P.L));
     // the automatic gearbox (shifts on engine revs; holds the gear in a slide; no kick-down while the tyres spin, and like a
     // race gearbox it holds the gear through a corner: a mid-corner kick-down would jolt the rear tyres loose)
     if (!this.manual && !this.neutral && this.gear > 0 && this.shiftT <= 0 && !this.air) {
@@ -15123,8 +15132,11 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
       edge(3, cycleCam); edge(2, resetCar); edge(9, () => S.mode === 'drive' ? pause() : S.mode === 'pause' ? resume() : startDriving());
       edge(4, () => shift(-1)); edge(5, () => shift(1));
     }
-    if (CT.steer === 'tilt') { const t = tiltSteer(); if (t !== null) analog = t; }
-    if (CT.steer === 'touch') { updateCkGrab(); updateWheelUI(dt); analog = clamp1(vw.ang / vwRange()); }
+    // (at speed a car needs little of its wheel: at 240 the first 3 per cent were half a g, two millimetres of thumb. So there the first part
+    // of the way is finer, and the same thumb gives about the same cornering at any speed; all the way is all of it. Opposite lock stays direct)
+    const fk = 0.9 * Math.max(0, Math.min(1, (car.speed - 15) / 52)), fb = car.beta || 0, fineK = x => 1 + fk * (x * fb < 0 ? Math.max(0, 1 - Math.abs(fb) / 0.1) : 1), bend = (x, e) => Math.sign(x) * Math.pow(Math.abs(x), e);
+    if (CT.steer === 'tilt') { const t = tiltSteer(); if (t !== null) analog = bend(t, fineK(t)); }
+    if (CT.steer === 'touch') { updateCkGrab(); updateWheelUI(dt); const t = clamp1(vw.ang / vwRange()); analog = bend(t, fineK(t)); }
     else if (ckG.on) { ckG.on = false; $('touch').classList.remove('m-ck'); }
     const analogMode = CT.steer !== 'buttons' && analog !== null;
     inp.steerKeys = !(tgt === 0 && analog !== null && (analogMode || Math.abs(analog) > 0.001)); // steering from on/off keys or buttons
@@ -15147,7 +15159,7 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
       if (keysFree || touchFree) {
         inp.steerFree = true;
         inp.steer = clamp1(-(car.delta || 0) / (car.simDeltaMax || car.spec.lock));
-        if (touchFree) vw.ang = inp.steer * vwRange();
+        if (touchFree) vw.ang = bend(inp.steer, 1 / fineK(inp.steer)) * vwRange();
       }
     }
     inp.throttle = thr; inp.brake = brk; inp.handbrake = hb || touch.H;
@@ -15188,8 +15200,9 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
       // the road car adds stability control, the F1 car and drift setups have nothing
       const a = realAids(car.spec);
       inp.tc = a.tc; inp.esc = a.esc; inp.caster = 0;
-      // a racing wheel, the on-screen wheel and tilt steer at a fixed ratio; keys and sticks use a speed-sensitive curve
-      inp.steerDirect = CT.steer === 'touch' || CT.steer === 'tilt' || CT.steer === 'wheel';
+      // a racing wheel steers at a fixed ratio, as in the car; everything else on a speed-sensitive curve: all the way is as much as the tyres
+      // can use at this speed. (A thumb has 3 cm for what a wheel does in half a turn: at a fixed ratio 2 to 4 mm of it were all the grip there is at 130)
+      inp.steerDirect = CT.steer === 'wheel';
       inp.temps = !isDrift(); // drift events skip tyre temperatures
     } else { inp.steerDirect = false; inp.temps = false; }
     inp.keyCurve = !inp.sim && !S.auto && inp.steerKeys; inp.slides = isDrift(); // (see stepArcade)
@@ -15269,7 +15282,7 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
     // follow velocity direction a little when sliding, so drifts read on screen
     cam.yaw += dy * Math.min(1, dt * (S.cam === 2 ? 30 : 5.5));
     const f = [Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)];
-    let eye, target, near = 0.4; cam.lens = null;
+    let eye, target, near = 0.4, up = [0, 1, 0]; cam.lens = null;
     if (S.mode === 'menu') {
       const gv = S.gv;
       if (!S.turnHold && !gv.inside) S.orbit += dt * 0.32;
@@ -15298,7 +15311,8 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
     } else if (S.cam === 3 && car.spec.cockpit && car.spec.cockpit.eye) { // driver's eye, head moving with the g-forces
       const m = car.matrix(), ck = car.spec.cockpit;
       const at = (x, y, z) => [m[12] + m[0] * x + m[4] * y + m[8] * z, m[13] + m[1] * x + m[5] * y + m[9] * z, m[14] + m[2] * x + m[6] * y + m[10] * z];
-      const hx = Math.max(-0.05, Math.min(0.05, -car.ax / G * 0.025)), hz = Math.max(-0.05, Math.min(0.05, car.al / G * 0.03));
+      // (a little: strapped in, a driver's head moves a centimetre or so. With five the wheel slid across the screen in every bend)
+      const hx = Math.max(-0.015, Math.min(0.015, -car.ax / G * 0.008)), hz = Math.max(-0.012, Math.min(0.012, car.al / G * 0.007));
       S.head = S.head || [0, 0];
       const kh = S.camSnap ? 1 : Math.min(1, dt * 7);
       S.head[0] += (hx - S.head[0]) * kh; S.head[1] += (hz - S.head[1]) * kh;
@@ -15306,13 +15320,13 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
       const L = cam.lens = seatOn() ? phoneSeat(ck, v) : null, ex = ck.eye[0] - (L ? L.back : 0);
       eye = at(ex + S.head[0], ck.eye[1] + Math.sin(tt * 97) * vib + Math.sin(tt * 61.3) * vib * 0.6, ck.eye[2] + S.head[1] + Math.sin(tt * 73.1) * vib * 0.5);
       target = at(ex + 25, ck.eye[1] - (L ? 25 * Math.tan(L.tip) : 1.3), ck.eye[2] + S.head[1] * 0.4);
-      cam.pos = eye; near = 0.04;
+      cam.pos = eye; near = 0.04; up = [m[4], m[5], m[6]]; // (upright is the car's own: he leans with it. Held level with the world, the whole cockpit tilted on the screen whenever it leaned or the road was banked: 18 degrees in the Karussell)
     } else if (S.cam === 2 || S.cam === 3) {
       const m = car.matrix();
       const at = (x, y, z) => [m[12] + m[0] * x + m[4] * y + m[8] * z, m[13] + m[1] * x + m[5] * y + m[9] * z, m[14] + m[2] * x + m[6] * y + m[10] * z];
       const hd = car.spec.hood;
       eye = at(hd[0], hd[1], 0); target = at(hd[0] + 30, hd[1] - 0.9, 0);
-      cam.pos = eye; near = 0.2;
+      cam.pos = eye; near = 0.2; up = [m[4], m[5], m[6]];
     } else {
       const far = S.cam === 1;
       const kt = isKart(car), dist = (kt ? (far ? 7.4 : 4.2) : far ? 10.5 : 6.4) + v * 0.012; // (a kart is small: closer to it)
@@ -15327,7 +15341,7 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
       target = [p[0] + f[0] * 4, p[1] + (kt ? 0.9 : 1.05), p[2] + f[2] * 4];
     }
     if (S.camOverride) { // test hook: camera relative to the car (x fwd, y up, z right)
-      cam.lens = null;
+      cam.lens = null; up = [0, 1, 0];
       const m = car.matrix(), o = S.camOverride, at = q => [m[12] + m[0] * q[0] + m[4] * q[1] + m[8] * q[2], m[13] + m[1] * q[0] + m[5] * q[1] + m[9] * q[2], m[14] + m[2] * q[0] + m[6] * q[1] + m[10] * q[2]];
       eye = o.world ? o.eye : at(o.eye); target = o.world ? o.target : at(o.target); cam.pos = eye; near = 0.1;
     }
@@ -15353,7 +15367,7 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
       eye[2] + (Math.random() - 0.5) * sh + Math.sin(ph * 0.83 + 0.7) * rr * 0.4];
     const fovT = S.mode === 'menu' ? (S.gv.inside ? 74 : 50) : S.cam === 3 ? 68 + Math.min(8, v * 0.06) : 60 + Math.min(14, v * 0.11);
     cam.fov += (fovT - cam.fov) * Math.min(1, dt * 3);
-    return { view: M4.lookAt(e2, target, [0, 1, 0]), eye: e2, near };
+    return { view: M4.lookAt(e2, target, up), eye: e2, near };
   }
 
   // the menu's column down the left (the right edge of it, px), or 0 when it isn't one (stacked over the scene on a narrow
@@ -16180,7 +16194,7 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
   if (!('serviceWorker' in navigator)) { say('This browser can\u2019t save the game for offline play.', 'no'); return; }
   // a new version comes in the background while the game is open; it starts with the next start, or with a tap on this word
   // (the worker says which version it holds, when asked and when it takes over: another one than this page's means a newer one)
-  const BUILD = 'green-hell-12.6-deec9e2d'; let reg = null, asked = performance.now(), fresh = false;
+  const BUILD = 'green-hell-12.7-69312be0'; let reg = null, asked = performance.now(), fresh = false;
   navigator.serviceWorker.addEventListener('message', e => { if (fresh || !e.data || !e.data.build || e.data.build === BUILD) return; fresh = true; say('New version ready. Tap here to start it', 'new'); el.onclick = () => location.reload(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && reg && performance.now() - asked > 6e5) { asked = performance.now(); reg.update().catch(() => { }); } }); // (back in the game after a while: anything new?)
   const saved = () => { if (fresh) return; say(app ? 'Saved on this phone: plays without internet' : ios ? '' : 'Saved in this browser: plays without internet', 'ok'); try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); } catch (e) { } };
