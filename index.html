@@ -403,7 +403,7 @@ body.touch #drift { bottom: auto; top: 34%; }
   body.touch #map { top: calc(var(--pt) + 72px); height: clamp(44px, calc(100vh - var(--pt) - var(--pb) - var(--wheel) - 78px), 130px); }
   body.touch.ckv #map { height: clamp(44px, calc(100vh - var(--pt) - var(--pb) - 94px), 118px); }
   body.touch #startLights, body.touch #startMsg { left: 43.5%; } body.touch.ckv #startLights, body.touch.ckv #startMsg, body.touch.ckv #corner { left: 45%; } /* (between the lap timer and the buttons) */
-  body.touch.ckv #hint { left: 45%; bottom: auto; top: calc(var(--pt) + 77px); font-size: 12px; }
+  body.touch.ckv #hint { left: 60.5%; bottom: 12px; max-width: 25vw; box-sizing: border-box; white-space: normal; text-align: center; font-size: 12px; line-height: 1.35; }
   /* the speed, gear or not, beside the buttons */
   body.touch.ckv #speedo { display: block; width: auto; height: 36px; padding: 0 10px; right: calc(var(--pr) + 116px + 4px); }
   body.touch.ckv #speedo .dmgbox, body.touch.ckv #tach, body.touch.ckv #gripM { display: none; }
@@ -613,7 +613,7 @@ body.wheelsteer #steerBar { display: none; } /* (the wheel under the thumb shows
 </div></div>
 
 <div id="hub" hidden>
-  <span class="hubver">v12.7</span>
+  <span class="hubver">v12.8</span>
   <div class="hubbox">
     <h1 class="hubt">GREEN<span>HELL</span></h1>
     <p class="hubsub">Choose what to play</p>
@@ -14921,7 +14921,7 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
     return tilt.s;
   }
   // on-screen wheel: turned with a thumb (or mouse); it springs back to centre when let go. x, y: where the thumb is; g: how it took the wheel
-  const vw = { ang: 0, held: false, id: null, x: 0, y: 0, g: null, left: 0 };
+  const vw = { ang: 0, held: false, id: null, x: 0, y: 0, g: null, left: 0, slip: 0, was: null };
   // in the cockpit view the car's own wheel is the control: ckG tracks where its hub is on screen
   const ckG = { on: false, x: 0, y: 0, r: 60, key: '' };
   CT.touchRange = Math.max(60, Math.min(180, +CT.touchRange || 120));
@@ -14936,12 +14936,15 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
   // screen; round: there is room for the thumb all round the wheel; calm: how far it goes for the same angle (1: as far as the rim)
   function takeWheel(x, y, hx, hy, r, lim, way, W, H, round, calm = 1) {
     const d = Math.hypot(x - hx, y - hy), T = Math.min(r * lim, way) * calm, near = Math.max(0, Math.min(1, (d / r - 0.15) / 0.3));
-    // where on the rim: 0 at the top, negative left of it (in the middle of the wheel: as if at the top). With a phone held sideways there is no
-    // way round below. There, anywhere left of the wheel's top, up and to the right turn it right, down and to the left turn it left
-    const at = Math.atan2(x - hx, hy - y) * near * near * (3 - 2 * near), phi = round ? Math.max(-2.1, Math.min(2.1, at)) : Math.max(-1.05, Math.min(1.05, at * 2)), ux = Math.cos(phi), uy = Math.sin(phi);
+    // where on the rim: 0 at the top, negative left of it (in the middle of the wheel: as if at the top). With a phone held sideways there is
+    // little room below. There, anywhere on the wheel's upper left, up and to the right turn it right, down and to the left turn it left;
+    // on its rim, from the middle on down, more and more as round a real one
+    const at = Math.atan2(x - hx, hy - y) * near * near * (3 - 2 * near), phi = round ? Math.max(-2.1, Math.min(2.1, at)) : Math.sign(at) * Math.min(2.1, Math.min(1.05, Math.abs(at) * 2) + Math.max(0, Math.abs(at) - 1.5) * 1.2 * Math.max(0, Math.min(1, (1.25 - d / r) * 5))), ux = Math.cos(phi), uy = Math.sin(phi);
     // how far the thumb can go on each side before it comes to the edge of the screen: with less room than it takes, the stop comes earlier
     const room = k => { let m = 0; for (let a = -1; a < 1.01; a += 0.25) { const cx = k * (ux * Math.cos(a) - uy * Math.sin(a)), cy = k * (ux * Math.sin(a) + uy * Math.cos(a)); m = Math.max(m, Math.min(((cx > 0 ? W - x : x) - 18) / Math.max(1e-3, Math.abs(cx)), ((cy > 0 ? H - y : y) - 18) / Math.max(1e-3, Math.abs(cy)))); } return Math.max(Math.min(T, 80), Math.min(T, m * 0.92)); };
-    return { x, y, ux, uy, lim, full: r * lim * calm, R: Math.max(r, Math.min(r * 2.2, d)), TR: room(1), TL: room(-1), side: 0, far: 0, th: 0, by: 1 };
+    // (and round the rim, if it was taken near that: to where the rim comes to the edge)
+    const rim = k => { if (d < r * 0.6 || d > r * 1.6) return T; const a0 = Math.atan2(x - hx, hy - y); let a = 0; while (a < 3) { const qx = hx + d * Math.sin(a0 + k * a), qy = hy - d * Math.cos(a0 + k * a); if (qx < 12 || qx > W - 12 || qy < 12 || qy > H - 12) break; a += 0.04; } return Math.max(T * 0.6, a * d * 0.94); };
+    return { x, y, ux, uy, lim, full: r * lim * calm, R: Math.max(r, Math.min(r * 2.2, d)), TR: Math.min(room(1), rim(1)), TL: Math.min(room(-1), rim(-1)), side: 0, far: 0, th: 0, by: 1 };
   }
   function wheelUnder(g, x, y) { // the wheel's angle with the thumb at x, y (right positive)
     const dx = x - g.x, dy = y - g.y, c = Math.hypot(dx, dy), t = dx * g.ux + dy * g.uy, n = dy * g.ux - dx * g.uy; // (t along the rim, n toward the hub)
@@ -14964,13 +14967,17 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
   [$('tWheel'), $('ckGrab')].forEach((el, k) => {
     el.addEventListener('pointerdown', e => {
       e.preventDefault(); if (vw.held && el.hasPointerCapture && el.hasPointerCapture(vw.id)) return; try { el.setPointerCapture(e.pointerId); } catch (x) { }
-      const W = innerWidth, H = innerHeight, x = vw.x = e.clientX, y = vw.y = e.clientY, b = el.getBoundingClientRect(); vw.held = true; vw.id = e.pointerId; vw.left = vw.ang;
-      // (the car's own wheel can be taken anywhere round it, not just on the rim; full lock is some 28 mm of thumb away, 33 with the phone upright, or as set under Controls)
-      vw.g = k ? takeWheel(x, y, ckG.x, ckG.y, ckG.r, vwRange(), H > W ? 200 : 170, W, H, H > W, CT.touchRange / 120) : takeWheel(x, y, b.left + b.width / 2, b.top + b.height / 2, b.width * 0.43, vwRange(), 1e4, W, H, true);
+      const W = innerWidth, H = innerHeight, x = vw.x = e.clientX, y = vw.y = e.clientY, b = el.getBoundingClientRect(); vw.held = true; vw.id = e.pointerId; vw.left = vw.ang; const w = vw.was; vw.was = null; vw.slip = 0;
+      if (w && w.k === k && performance.now() - w.t < 700 && Math.hypot(x - w.x, y - w.y) < 150) { vw.g = w.g; $('ckDot').classList.add('on'); return; } // (back from over the edge: it goes on from where it was, and straight ahead is where it was)
+      // (the car's own wheel can be taken anywhere round it, not just on the rim; full lock is some 24 mm of thumb away, 31 with the phone upright, or as set under Controls)
+      vw.g = k ? takeWheel(x, y, ckG.x, ckG.y, ckG.r, vwRange(), H > W ? 180 : 140, W, H, H > W, CT.touchRange / 120) : takeWheel(x, y, b.left + b.width / 2, b.top + b.height / 2, b.width * 0.43, vwRange(), 1e4, W, H, true);
       if (k) el.classList.add('used'); const dot = $('ckDot'), o = $('touch').getBoundingClientRect(); dot.style.left = x - o.left + 'px'; dot.style.top = y - o.top + 'px'; dot.classList.add('on');
     });
     el.addEventListener('pointermove', e => { if (vw.held && e.pointerId === vw.id) { vw.x = e.clientX; vw.y = e.clientY; } });
-    const up = e => { if (e.pointerId === vw.id) { vw.held = false; vw.id = vw.g = null; $('ckDot').classList.remove('on'); } };
+    // (a thumb that slides over the edge of the screen, or is taken away by the phone's own gesture there, has not let go: the wheel stays where
+    // it is for a moment, see updateWheelUI, and if the thumb is back soon it has it as before)
+    const up = e => { if (e.pointerId !== vw.id) return; const edge = e.type === 'pointercancel' || vw.x < 14 || vw.y > innerHeight - 14; vw.was = edge && vw.g ? { k, g: vw.g, x: vw.x, y: vw.y, t: performance.now() } : null; vw.id = null;
+      if (vw.was) vw.slip = vw.was.t; else { vw.held = false; vw.g = null; $('ckDot').classList.remove('on'); } };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
   });
   // find the steering wheel as the camera sees it (last frame's camera): the area round it takes the thumb, and until it has been
@@ -14989,6 +14996,7 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
     if (key !== ckG.key) { ckG.key = key; const st = el.style, rg = $('ckRing').style; st.transform = 'translate(' + q[0] + 'px,' + q[1] + 'px)'; st.width = q[2] + 'px'; st.height = q[3] + 'px'; rg.left = q[4] - q[6] + 'px'; rg.top = q[5] - q[7] + 'px'; rg.width = q[6] * 2 + 'px'; rg.height = q[7] * 2 + 'px'; }
   }
   function updateWheelUI(dt) {
+    if (vw.slip && performance.now() - vw.slip > 220) { vw.slip = 0; vw.held = false; vw.g = null; $('ckDot').classList.remove('on'); }
     if (vw.held && vw.g) {
       // (left: what the wheel was still turned by when the thumb took it. That goes in a moment, slower in a slide, where the car had it in
       // opposite lock: there it would be too sudden. A thumb that turns the same way takes over from it, one that turns the other way adds to it)
@@ -15241,9 +15249,11 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
   // than the driver's own, just as far as it takes for all of this car's wheel to show above the pedals (held upright) or above
   // the screen's edge (sideways). The picture is moved on the film for that, as a view camera does it, more than the camera is
   // tipped: the road stays level ahead and the uprights upright. x, y: where straight ahead lies on the screen (px)
-  // Sideways, the left thumb has to reach the wheel from the edge of the screen: there he sits closer to it than that, which makes the
-  // wheel larger but not the road (the lens is the same), and to the left, as in a car that is driven from the left. The wheel's lower
-  // edge may leave the screen for it. (A wheel that is large already, the formula car's, only moves over)
+  // Sideways, the left thumb has to reach the wheel from the edge of the screen, and go round it without leaving the screen. So all of the
+  // wheel shows, at the left, as large as fits; the road keeps its size (the lens is the same). To look straight out all the same, and not
+  // from the left third of a stretched picture, he sits further to the middle of the car than its driver does, by up to a hand and a half
+  // (dz; like the camera between the seats on television). In a car with one seat in the middle hardly at all: there the wheel and the road
+  // both move toward the middle of the screen. dy: his eye that much lower (m), a centimetre at most: he would lose sight of the road
   function phoneSeat(ck, v) {
     const W = innerWidth, H = innerHeight; if (!(W > 99 && H > 99)) return null; // (not on screen)
     const up = H > W, R0 = ck.rim || [-0.16, 0.16, 0.17], sn = Math.sin(ck.tilt), cs = Math.cos(ck.tilt);
@@ -15254,8 +15264,13 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
     let f = Math.min((up ? W * 1.17 : H * 0.8), Math.max((up ? W * 1.08 : H * 0.75), fit(xl))) * wide, back = yl / Math.tan(tip + Math.atan((foot - road) / f - tt)) - xl;
     if (back > 0.22) { back = 0.22; f = fit(xl + back); }
     if (up || CT.steer !== 'touch') { back = Math.max(0, back); return { f, tip, back, w: W, h: H, x: W * (up ? 0.5 : 0.45), y: road + f * tt }; }
-    const far = ck.wheelPos[0] - ck.eye[0] + Math.max(-0.08, back), big = Math.max(1, Math.min(1.2, 0.31 * H * far / (f * R0[2])));
-    return { f, tip, back: far / big - ck.wheelPos[0] + ck.eye[0], w: W, h: H, x: W * 0.34, y: road + f * tt };
+    // y: the picture a little higher than otherwise; k: from the eye down to the rim's lowest point, per metre ahead, when that lies just inside
+    // the screen's edge; far: how far ahead of the eye the hub is
+    const y = safe.t * 0.35 + (H - safe.t * 0.35) * 0.25 + f * tt, edge = H - Math.max(9, safe.b * 0.45), k = Math.tan(tip + Math.atan((edge - y) / f)), u0 = Math.min(R0[0], -0.76 * R0[2]), low = sn * u0, drop = ck.eye[1] - ck.wheelPos[1], yb = drop - cs * u0; // (u0: a wheel with a flat bottom gets the room of a round one: a thumb goes round it all the same)
+    const far = Math.max(f * R0[2] / (0.32 * H) - 0.05 * drop, (yb - 0.01) / k + low), dy = Math.max(0, yb - (far - low) * k), deep = far * Math.cos(tip) + (drop - dy) * Math.sin(tip);
+    const one = Math.abs(ck.eye[2]) < 0.05, hub = W * (one ? 0.375 : 0.335), dz = Math.max(0, Math.min(one ? 0.05 : -ck.eye[2] * 0.62, (W * 0.47 - hub) * deep / f));
+    const spare = edge - y - f * Math.tan(Math.atan((yb - dy) / (far - low)) - tip); // (room left under the wheel: the picture comes down again a little)
+    return { f, tip, back: far - ck.wheelPos[0] + ck.eye[0], dy, dz, w: W, h: H, x: hub + dz * f / deep, y: y + Math.max(0, Math.min(H * 0.05, spare * 0.5)) };
   }
   const seatOn = () => isTouch && (CT.steer === 'touch' || Math.min(innerWidth, innerHeight) <= 520);
   function camProj(near, far) {
@@ -15317,9 +15332,9 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
       const kh = S.camSnap ? 1 : Math.min(1, dt * 7);
       S.head[0] += (hx - S.head[0]) * kh; S.head[1] += (hz - S.head[1]) * kh;
       const tt = S.simT || 0, vib = Math.min(1, car.speed / 70) * (car.kerb ? 3 : car.slab ? 2.4 : 1) * 0.0016; // road buzz through the seat
-      const L = cam.lens = seatOn() ? phoneSeat(ck, v) : null, ex = ck.eye[0] - (L ? L.back : 0);
-      eye = at(ex + S.head[0], ck.eye[1] + Math.sin(tt * 97) * vib + Math.sin(tt * 61.3) * vib * 0.6, ck.eye[2] + S.head[1] + Math.sin(tt * 73.1) * vib * 0.5);
-      target = at(ex + 25, ck.eye[1] - (L ? 25 * Math.tan(L.tip) : 1.3), ck.eye[2] + S.head[1] * 0.4);
+      const L = cam.lens = seatOn() ? phoneSeat(ck, v) : null, ex = ck.eye[0] - (L ? L.back : 0), ey = ck.eye[1] - (L && L.dy || 0), ez = ck.eye[2] + (L && L.dz || 0);
+      eye = at(ex + S.head[0], ey + Math.sin(tt * 97) * vib + Math.sin(tt * 61.3) * vib * 0.6, ez + S.head[1] + Math.sin(tt * 73.1) * vib * 0.5);
+      target = at(ex + 25, ey - (L ? 25 * Math.tan(L.tip) : 1.3), ez + S.head[1] * 0.4);
       cam.pos = eye; near = 0.04; up = [m[4], m[5], m[6]]; // (upright is the car's own: he leans with it. Held level with the world, the whole cockpit tilted on the screen whenever it leaned or the road was banked: 18 degrees in the Karussell)
     } else if (S.cam === 2 || S.cam === 3) {
       const m = car.matrix();
@@ -16194,7 +16209,7 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
   if (!('serviceWorker' in navigator)) { say('This browser can\u2019t save the game for offline play.', 'no'); return; }
   // a new version comes in the background while the game is open; it starts with the next start, or with a tap on this word
   // (the worker says which version it holds, when asked and when it takes over: another one than this page's means a newer one)
-  const BUILD = 'green-hell-12.7-69312be0'; let reg = null, asked = performance.now(), fresh = false;
+  const BUILD = 'green-hell-12.8-d1467f01'; let reg = null, asked = performance.now(), fresh = false;
   navigator.serviceWorker.addEventListener('message', e => { if (fresh || !e.data || !e.data.build || e.data.build === BUILD) return; fresh = true; say('New version ready. Tap here to start it', 'new'); el.onclick = () => location.reload(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && reg && performance.now() - asked > 6e5) { asked = performance.now(); reg.update().catch(() => { }); } }); // (back in the game after a while: anything new?)
   const saved = () => { if (fresh) return; say(app ? 'Saved on this phone: plays without internet' : ios ? '' : 'Saved in this browser: plays without internet', 'ok'); try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); } catch (e) { } };
