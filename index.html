@@ -613,7 +613,7 @@ body.wheelsteer #steerBar { display: none; } /* (the wheel under the thumb shows
 </div></div>
 
 <div id="hub" hidden>
-  <span class="hubver">v12.8</span>
+  <span class="hubver">v12.9</span>
   <div class="hubbox">
     <h1 class="hubt">GREEN<span>HELL</span></h1>
     <p class="hubsub">Choose what to play</p>
@@ -14065,7 +14065,7 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
     S.mode = 'drive'; lastSec = -1;
     if (raceOn()) setupRace(); else { endRace(); restartLap(); }
     S.camSnap = true;
-    $('hint').textContent = raceOn() ? 'Go when all five red lights go out. Moving early costs ' + JUMP_PEN + ' s.' : isDrift() ? '' : 'Timing starts at the start gantry. ' + (isTouch ? 'Stuck? Pause, then Back on track.' : 'Press R if you get stuck.');
+    $('hint').textContent = raceOn() ? 'Go when all five red lights go out. Too early, and it is back to the grid.' : isDrift() ? '' : 'Timing starts at the start gantry. ' + (isTouch ? 'Stuck? Pause, then Back on track.' : 'Press R if you get stuck.');
     $('hint').style.opacity = 1; setTimeout(() => { $('hint').style.opacity = 0; }, 7000);
     try { document.activeElement && document.activeElement.blur(); } catch (e) { }
   }
@@ -14534,7 +14534,7 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
 
   // ---------------- race: standing start against five rivals ----------------
   // Five red lights come on one per second, hold for a random moment and go out together.
-  // Moving before they go out is a jump start: JUMP_PEN seconds are added to your race time.
+  // Moving before they go out is a jump start: everybody goes back to the grid and the lights start over.
   const RIVALS = [
     { code: 'KOV', name: 'Mila Kovač', paint: [0.8, 0.07, 0.09], acc: [0.95, 0.95, 0.95] },
     { code: 'LIN', name: 'Erik Lindqvist', paint: [0.1, 0.3, 0.8], acc: [0.98, 0.8, 0.1] },
@@ -14545,13 +14545,13 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
   // the rivals' pace: how much of each corner's grip their driver uses (9.0 gave them a driver who holds its line, so the
   // same pace is a good deal quicker than before: these keep the races about as hard, and make the three levels differ)
   const PACE = { easy: 0.58, medium: 0.67, hard: 0.76 }, KART_PACE = { easy: 0.56, medium: 0.67, hard: 0.8 };
-  const JUMP_PEN = 5, GRID_SLOT = 3;
+  const GRID_SLOT = 3;
   const race = { on: false, cars: [], phase: '' };
   const HOLD = { throttle: 0, brake: 1, steer: 0, handbrake: false, tc: true, noReverse: true };
   const raceKey = () => 'race.' + (S.track === 'ring' ? 'ring2' : S.track) + '.' + race.laps + '.' + (simFor(car.spec.id) ? 'sim3.' : '') + car.spec.id + (car.spec.id === 'kart' && oneGear(car) ? '.r13' : '');
   function setupRace() {
     const spec = effSpec(CARS[S.carIdx]), rspec = S.ev ? S.ev.rivalSpec : spec;
-    Object.assign(race, { on: true, phase: 'lights', t: 0, lit: 0, outAt: 5.4 + Math.random() * 2.6, goT: null, jump: false, jumpAt: 0, react: null,
+    Object.assign(race, { on: true, phase: 'lights', t: 0, lit: 0, outAt: 5.4 + Math.random() * 2.6, goT: null, wait: false, gas: false, react: null,
       buckets: [], laps: S.ev ? S.ev.laps : S.raceLaps[S.track] || 1, doneT: null, resAt: null, msgT: 0, towerT: 0, cars: [], paid: false, careerNote: '', resT: 0 });
     const lat0 = Math.min(2.3, td.hw * 0.42);
     let ri = 0;
@@ -14611,26 +14611,27 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
   }
   function raceStep(h) {
     race.t += h;
+    // after a jump start: a moment to see why, then back to the grid. There the lights wait until the throttle has been let go (wait, gas: see pollInput)
+    if (race.phase === 'early' && race.t > 1.5) { setupRace(); race.wait = race.gas = true; return; }
+    if (race.wait) { const m = race.gas ? 'Let go of the gas' : 'Wait for the lights to go out'; if ($('startMsg').textContent !== m) setStartMsg(m, 99); race.t = 0; race.x0 = car.x; race.z0 = car.z; race.wait = race.gas; }
     raceWakes();
     const me = race.me;
     if (race.phase === 'lights') {
       const lit = Math.max(0, Math.min(5, Math.floor(race.t)));
       if (lit !== race.lit) { race.lit = lit; paintLights(); sound.beep(lit === 5 ? 740 : 620, 0.1, 0.07); }
       const fwd = (car.x - race.x0) * Math.cos(race.yaw0) - (car.z - race.z0) * Math.sin(race.yaw0);
-      if (!race.jump && (fwd > 0.5 || Math.hypot(car.x - race.x0, car.z - race.z0) > 1.5)) {
-        race.jump = true; me.pen += JUMP_PEN; race.jumpAt = race.t - race.outAt;
-        toast('Jump start', '+' + JUMP_PEN + ' s', 'Added to your race time', 3500);
-        setStartMsg('Jump start · +' + JUMP_PEN + ' s penalty', 99);
-      }
-      if (race.t >= race.outAt) {
+      if (fwd > 0.5 || Math.hypot(car.x - race.x0, car.z - race.z0) > 1.5) {
+        race.phase = 'early'; race.t = 0; paintLights(); sound.beep(310, 0.4, 0.09); setStartMsg('', 0);
+        toast('Jump start', 'Too early', 'Back to the grid', 2000);
+      } else if (race.t >= race.outAt) {
         race.phase = 'go'; race.goT = S.simT; paintLights(); document.body.classList.remove('gridmode');
-        if (!race.jump) setStartMsg('Go go go!', 1.6);
-        setTimeout(() => { if (race.on) $('startLights').classList.add('out'); }, 900);
-        setTimeout(() => { if (race.on && race.phase !== 'lights') $('startLights').hidden = true; }, 1500);
+        setStartMsg('Go go go!', 1.6);
+        setTimeout(() => { if (race.on && race.phase === 'go') $('startLights').classList.add('out'); }, 900);
+        setTimeout(() => { if (race.on && race.phase === 'go') $('startLights').hidden = true; }, 1500);
       }
     }
     const rt = raceTime();
-    if (race.goT != null && race.react == null && !race.jump && Math.hypot(car.x - race.x0, car.z - race.z0) > 0.5) {
+    if (race.goT != null && race.react == null && Math.hypot(car.x - race.x0, car.z - race.z0) > 0.5) {
       race.react = rt; setStartMsg('Reaction ' + rt.toFixed(3) + ' s', 2.2);
     }
     // on the simulation handling the rivals drive it too (same tyres, springs, engines and aids as yours), not the arcade's
@@ -14752,7 +14753,7 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
       addWear(wr, side, hit * 0.6); if (at !== 0) wr[at > 0 ? 2 : 3] = Math.min(1, wr[at > 0 ? 2 : 3] + hit * 0.6);
       car_.hit = Math.max(car_.hit, hit);
       const sh = at > 0 ? [1, 0, 0, 0] : at < 0 ? [0, 1, 0, 0] : side ? [0, 0, 0, 1] : [0, 0, 1, 0];
-      if (!e.dmg.immune && race.phase !== 'lights' && (isKart(car_) ? kartKnock(car_, e.dmg, 1.3 * Math.pow(Math.max(0, res.vn - 0.7), 1.25) * (e.me ? 0.85 : 0.65), u, -w, res.vn) : addDamage(e.dmg, contactDamage(res.vn) * (e.me ? 0.4 : 0.2), sh))) { if (e.me) playerWrecked(); else if (!e.dnf) rivalOut(e); }
+      if (!e.dmg.immune && race.goT != null && (isKart(car_) ? kartKnock(car_, e.dmg, 1.3 * Math.pow(Math.max(0, res.vn - 0.7), 1.25) * (e.me ? 0.85 : 0.65), u, -w, res.vn) : addDamage(e.dmg, contactDamage(res.vn) * (e.me ? 0.4 : 0.2), sh))) { if (e.me) playerWrecked(); else if (!e.dnf) rivalOut(e); }
     });
   }
   function standings() {
@@ -14809,8 +14810,7 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
     }).join('');
     const bits = [];
     if (me.dnf) bits.push('Your car was wrecked: too much damage from the barriers and contact.');
-    if (race.jump) bits.push('Jump start: you moved ' + Math.abs(race.jumpAt).toFixed(2) + ' s before the lights went out, so ' + JUMP_PEN + ' s were added.');
-    else if (race.react != null) bits.push('Reaction at the start: ' + race.react.toFixed(3) + ' s.');
+    if (race.react != null) bits.push('Reaction at the start: ' + race.react.toFixed(3) + ' s.');
     if (me.best != null) bits.push('Best lap ' + fmt(me.best) + '.');
     if (race.pb) bits.push(race.prevPb != null ? 'New personal best, ' + (me.finishT + me.pen - race.prevPb).toFixed(3) + ' s.' : 'First race here with this car.');
     else if (race.prevPb != null) bits.push('Personal best ' + fmt(race.prevPb) + '.');
@@ -14874,7 +14874,7 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
     car.shiftT = car.spec.shift;
   }
   function resetCar() {
-    if (race.on && race.phase === 'lights') return; // no shuffling on the grid
+    if (race.on && race.goT == null) return; // no shuffling on the grid
     car.reset(Math.max(0, car.q.s));
     S.camSnap = true;
   }
@@ -14927,42 +14927,55 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
   CT.touchRange = Math.max(60, Math.min(180, +CT.touchRange || 120));
   const vwRange = () => ckG.on ? car.spec.cockpit.turn : CT.touchRange * Math.PI / 180; // cockpit: the real wheel's lock-to-centre turn
   // ---- a thumb on the wheel: where it is counts, not how far it has moved ----
-  // Where it is put down is straight ahead, and back there the wheel is straight again, whatever lay in between. (Its movements used to be
-  // added up. What went past the stop was lost, and after a hard turn the wheel stood crooked until it was let go.) From there the wheel
-  // turns as far as the thumb goes along the rim: near straight the rim stays right under it, toward the stop it turns faster than the
+  // Where it is put down is straight ahead, and back there the wheel is straight again, whatever lay in between. From there the wheel
+  // follows the thumb round its hub, like a real one: near straight the rim stays right under it, toward the stop it turns faster than the
   // thumb, so that full lock is in reach. It need not follow the rim: sliding sideways, up and down, or swinging from the hand all count
   // the same. Only straight to the hub or away from it, which would not turn a wheel, counts for nothing.
   // x, y: the thumb; hx, hy, r: the wheel's hub and rim on the screen (px); lim: its angle at the stop; way: px to there, at most; W, H: the
   // screen; round: there is room for the thumb all round the wheel; calm: how far it goes for the same angle (1: as far as the rim)
   function takeWheel(x, y, hx, hy, r, lim, way, W, H, round, calm = 1) {
     const d = Math.hypot(x - hx, y - hy), T = Math.min(r * lim, way) * calm, near = Math.max(0, Math.min(1, (d / r - 0.15) / 0.3));
-    // where on the rim: 0 at the top, negative left of it (in the middle of the wheel: as if at the top). With a phone held sideways there is
+    // where on the rim: 0 at the top, negative left of it (in the middle of the wheel: as if at the top). Toward the sides "up" and "over the
+    // top" both mean one way, "down" and "back under" the other, so the line between them leans a little. With a phone held sideways there is
     // little room below. There, anywhere on the wheel's upper left, up and to the right turn it right, down and to the left turn it left;
     // on its rim, from the middle on down, more and more as round a real one
-    const at = Math.atan2(x - hx, hy - y) * near * near * (3 - 2 * near), phi = round ? Math.max(-2.1, Math.min(2.1, at)) : Math.sign(at) * Math.min(2.1, Math.min(1.05, Math.abs(at) * 2) + Math.max(0, Math.abs(at) - 1.5) * 1.2 * Math.max(0, Math.min(1, (1.25 - d / r) * 5))), ux = Math.cos(phi), uy = Math.sin(phi);
+    const at = Math.atan2(x - hx, hy - y) * near * near * (3 - 2 * near), A = Math.abs(at), phi = Math.sign(at) * Math.min(2.1, round ? Math.min(A, 1.05) + Math.max(0, Math.min(1.05, A - 1.05)) * 0.55 + Math.max(0, A - 2.1) * 0.9 : Math.min(1.05, A * 2) + Math.max(0, A - 1.5) * 1.2 * Math.max(0, Math.min(1, (1.25 - d / r) * 5))), ux = Math.cos(phi), uy = Math.sin(phi);
     // how far the thumb can go on each side before it comes to the edge of the screen: with less room than it takes, the stop comes earlier
     const room = k => { let m = 0; for (let a = -1; a < 1.01; a += 0.25) { const cx = k * (ux * Math.cos(a) - uy * Math.sin(a)), cy = k * (ux * Math.sin(a) + uy * Math.cos(a)); m = Math.max(m, Math.min(((cx > 0 ? W - x : x) - 18) / Math.max(1e-3, Math.abs(cx)), ((cy > 0 ? H - y : y) - 18) / Math.max(1e-3, Math.abs(cy)))); } return Math.max(Math.min(T, 80), Math.min(T, m * 0.92)); };
     // (and round the rim, if it was taken near that: to where the rim comes to the edge)
     const rim = k => { if (d < r * 0.6 || d > r * 1.6) return T; const a0 = Math.atan2(x - hx, hy - y); let a = 0; while (a < 3) { const qx = hx + d * Math.sin(a0 + k * a), qy = hy - d * Math.cos(a0 + k * a); if (qx < 12 || qx > W - 12 || qy < 12 || qy > H - 12) break; a += 0.04; } return Math.max(T * 0.6, a * d * 0.94); };
-    return { x, y, ux, uy, lim, full: r * lim * calm, R: Math.max(r, Math.min(r * 2.2, d)), TR: Math.min(room(1), rim(1)), TL: Math.min(room(-1), rim(-1)), side: 0, far: 0, th: 0, by: 1 };
+    const D = Math.max(r * 0.7, Math.min(r * 2.2, d)); // (hx, hy below: the hub the thumb goes round)
+    return { x, y, hx: x - uy * D, hy: y + ux * D, kx: hx, ky: hy, lean: near < 1 ? 0 : phi - at, r, R: Math.max(r, D), mid: Math.min(r, D) * 0.28, lim, full: r * lim * calm, TR: Math.min(room(1), rim(1)), TL: Math.min(room(-1), rim(-1)), px: x, py: y, mx: 0, my: 0, dir: 0, curl: 0, c: 0, side: 0, hold: 0, own: 0, far: 0, s: 0, v: 0 };
   }
   function wheelUnder(g, x, y) { // the wheel's angle with the thumb at x, y (right positive)
-    const dx = x - g.x, dy = y - g.y, c = Math.hypot(dx, dy), t = dx * g.ux + dy * g.uy, n = dy * g.ux - dx * g.uy; // (t along the rim, n toward the hub)
-    let s = 0, way = Math.sign(t);
-    if (c > 0.01) {
-      const q = Math.min(0.85, c / g.R / 2), ac = Math.asin(q), b = Math.min(0.6, ac), off = Math.atan2(n, Math.abs(t)) - b; // off: how far it strays from the rim, seen from where it started
-      const e = Math.min(1, (1 - Math.abs(off) / (Math.PI / 2 - Math.sign(off) * b)) * 4); s = c * (q > 0.01 ? ac / q : 1) * e * (1.5 - 0.5 * e * e);
-      // taken round the wheel, however far, it is all one turn, past the point opposite too. (th: its angle about the hub; by: how close it has
-      // come to that. Close by it would whirl round, so there only the above counts)
-      const th = Math.atan2(t, g.R - n); g.th += wrapA(th - g.th); g.by = Math.min(g.by, Math.hypot(t, g.R - n) / g.R);
-      const w = Math.max(0, Math.min(1, (g.by - 0.35) * 4)); if (!w || c < 40) g.th = th; if (Math.abs(g.th) > 3) { way = Math.sign(g.th); if (Math.abs(g.th) > Math.PI) s = 0; }
-      s = Math.max(s, Math.abs(g.th) * g.R * w);
-    }
-    const a = s <= 4 ? 0 : s - 4 * Math.exp((4 - s) / 10), side = a ? way : 0; // (a light catch at straight)
-    if (side !== g.side) { g.side = side; g.far = 0; } if (!side) return 0;
+    const x0 = g.px, y0 = g.py, l = Math.hypot(x - x0, y - y0), n = Math.min(60, Math.ceil(l / 6)); g.px = x; g.py = y;
+    for (let i = 1; i <= n; i++) g.v = wheelStep(g, x0 + (x - x0) * i / n, y0 + (y - y0) * i / n, (x - x0) / n, (y - y0) / n, l / n); return g.v;
+  }
+  // one step of the thumb's way (sx, sy, l: px). On the side of the hub where it began, its place alone says how far the wheel is turned and
+  // which way. Over the middle of the wheel and beyond it, that would be right as well as left: there the wheel stays turned the way it was,
+  // so however far it is turned, it never goes over to the other side.
+  function wheelStep(g, x, y, sx, sy, l) {
+    const ease = v => (v = Math.max(0, Math.min(1, v))) * v * (3 - 2 * v), D = Math.PI / 180, dx = x - g.x, dy = y - g.y, c = Math.hypot(dx, dy), q = Math.exp(-l / 14);
+    if (c < 0.01) { g.side = g.hold = g.own = g.far = g.s = g.mx = g.my = g.dir = g.curl = 0; return 0; }
+    // from the hub: a: how far round from where it began (clockwise positive), rho: how far out. mx, my: its way of late
+    const ax = g.x - g.hx, ay = g.y - g.hy, bx = x - g.hx, by = y - g.hy, rho = Math.hypot(bx, by), a = Math.atan2(ax * by - ay * bx, ax * bx + ay * by), was = g.side || Math.sign(a) || 1;
+    g.mx = g.mx * q + sx; g.my = g.my * q + sy; const m = Math.max(1, Math.hypot(g.mx, g.my)), out = (dx * g.mx + dy * g.my) / c / m, into = -(bx * g.mx + by * g.my) / Math.max(1, rho) / m, miss = Math.abs(bx * g.my - by * g.mx) / m;
+    // does it go on round? It does on the way straight across the middle, and while it curves on in one sweep, however small (a corner is a change of mind)
+    const dir = m > 5.6 ? Math.atan2(g.my, g.mx) || 1e-9 : 0, turn = dir && g.dir ? wrapA(dir - g.dir) : 0; g.dir = dir; g.curl = Math.abs(turn) > 2.5 * D * l ? 0 : g.curl * Math.exp(-l / 45) + turn;
+    const on = (g.s * was > 0 ? ease((g.far / (was > 0 ? g.TR : g.TL) - 0.08) / 0.15) : 0) * Math.max(rho < g.mid ? 1 : ease((into - 0.45) / 0.2) * ease((g.mid * 1.2 - miss) / (g.mid * 0.3)) * ease((g.r - rho) / (g.r * 0.15)), ease((g.curl * was / D - 26) / 9) * (1 - ease((-out - 0.3) / 0.4)));
+    // which way: al is how far it is on its side of the line through the hub. (hold: the line has moved on by so much, once the thumb has gone round.
+    // It comes back as the thumb does. own: where the line leans, a wheel turned the other way keeps its side as far as the line through its real hub)
+    const here = Math.abs(a) < 75 * D && rho > g.mid; let side = was, al = a * was + g.hold * ease(c / 25);
+    if (g.lean * was < 0) { const cx = g.x - g.kx, cy = g.y - g.ky, ex = x - g.kx, ey = y - g.ky, b = Math.atan2(cx * ey - cy * ex, cx * ex + cy * ey) * was; al = Math.max(al, g.own * (b < -75 * D || Math.hypot(ex, ey) < g.mid ? 90 * D : b)); }
+    if (here && al < 0) { side = -was; al = a * side; } if (side !== g.side) { g.side = side; g.hold = g.own = 0; } g.own = Math.min(1, g.own + l / 60);
+    // how far: as the thumb has gone along the rim, less where that is hardly round the hub at all
+    const k = Math.min(0.85, c / g.R / 2), arc = c * Math.asin(k) / k, rd = a * side / D, n = rd > 0 ? rd : rd + 360;
+    let s = here ? Math.min(arc, 1.7 * g.R * al) : arc + Math.max(0, g.R * n * D - arc) * ease((n - 80) / 45) * ease((285 - n) / 45) * ease((rho / g.r - 0.3) / 0.25);
+    const T = side > 0 ? g.TR : g.TL; s = side * Math.min(T * 1.6, s <= 4 ? 0 : s - 4 * Math.exp((4 - s) / 10)); const s0 = g.s; g.s += Math.max(-5 * l, Math.min(5 * l, s - s0)); if (g.s * s0 <= 0) g.far = 0; // (a light catch at straight, and never a jump)
+    const home = here ? ease((-out - 0.8) / 0.12) : 0, to = 95 * D * (here ? on : 1); g.hold += Math.max(-3 * D * l * (1 - home), Math.min(3 * D * l, to - g.hold)); if (to < g.hold && c < g.c) g.hold *= 1 - home * (1 - c / g.c); g.c = c;
     // (past the stop: the way back begins at once and still ends where it began)
-    const T = side > 0 ? g.TR : g.TL; g.far = Math.min(T * 1.6, Math.max(g.far, a)); const u = Math.min(1, a / Math.max(T, g.far)), p = Math.min(1, T / g.full);
-    return side * g.lim * (p * u + (1 - p) * u * u * u);
+    const t = g.s > 0 ? g.TR : g.TL, e = Math.abs(g.s); g.far = Math.min(t * 1.6, Math.max(g.far, Math.min(e, arc))); const u = Math.min(1, e / Math.max(t, g.far)), p = Math.min(1, t / g.full);
+    return Math.sign(g.s) * g.lim * (p * u + (1 - p) * u * u * u);
   }
   [$('tWheel'), $('ckGrab')].forEach((el, k) => {
     el.addEventListener('pointerdown', e => {
@@ -14973,7 +14986,7 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
       vw.g = k ? takeWheel(x, y, ckG.x, ckG.y, ckG.r, vwRange(), H > W ? 180 : 140, W, H, H > W, CT.touchRange / 120) : takeWheel(x, y, b.left + b.width / 2, b.top + b.height / 2, b.width * 0.43, vwRange(), 1e4, W, H, true);
       if (k) el.classList.add('used'); const dot = $('ckDot'), o = $('touch').getBoundingClientRect(); dot.style.left = x - o.left + 'px'; dot.style.top = y - o.top + 'px'; dot.classList.add('on');
     });
-    el.addEventListener('pointermove', e => { if (vw.held && e.pointerId === vw.id) { vw.x = e.clientX; vw.y = e.clientY; } });
+    el.addEventListener('pointermove', e => { if (vw.held && e.pointerId === vw.id) { vw.x = e.clientX; vw.y = e.clientY; if (vw.g) wheelUnder(vw.g, vw.x, vw.y); } }); // (all of its way, however few pictures a second)
     // (a thumb that slides over the edge of the screen, or is taken away by the phone's own gesture there, has not let go: the wheel stays where
     // it is for a moment, see updateWheelUI, and if the thumb is back soon it has it as before)
     const up = e => { if (e.pointerId !== vw.id) return; const edge = e.type === 'pointercancel' || vw.x < 14 || vw.y > innerHeight - 14; vw.was = edge && vw.g ? { k, g: vw.g, x: vw.x, y: vw.y, t: performance.now() } : null; vw.id = null;
@@ -15218,7 +15231,10 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
     car.manual = !!S.manual && !S.auto && !oneGear(car) && (!isTouch || Array.from(pads).some(Boolean));
     if (S.auto) { Object.assign(inp, S.auto.control(car), { steerFree: false }); inp.thrDriver = inp.throttle; }
     if (S.dmgState.wrecked) { inp.throttle = inp.thrDriver = 0; inp.brake = 0.5; inp.handbrake = false; }
-    inp.noReverse = race.on && race.phase === 'lights' || S.dmgState.wrecked; // holding the brake on the grid must not select reverse, nor a wreck braking to a stop back away
+    // on the grid: the autopilot waits for the lights, and after a jump start the brakes hold the car (gas: the throttle is still down. With the brake
+    // held as well it is a launch, and the car stands still)
+    if (race.on && race.goT == null && (S.auto || race.phase === 'early' || race.wait)) { race.gas = !S.auto && inp.thrDriver > 0.1 && inp.brake < 0.5; inp.throttle = inp.thrDriver = 0; inp.brake = 1; }
+    inp.noReverse = race.on && race.goT == null || S.dmgState.wrecked; // holding the brake on the grid must not select reverse, nor a wreck braking to a stop back away
     detectStep();
     // live feedback: steering marker in the HUD, meters in the Controls panel
     $('steerDot').style.left = (50 + inp.steer * 48).toFixed(1) + '%';
@@ -15657,7 +15673,7 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
     // race grid, where the start lights need the space)
     { const lc = $('lLC'), has = !!car.spec.launch; if (lc.hidden === has) lc.hidden = !has;
       lc.classList.toggle('on', car.launch === 2 || car.launch === 1 && performance.now() % 300 < 150);
-      if (car.launch === 1 && S.lcWas !== 1 && !(race.on && race.phase === 'lights')) toast('Launch control', car.spec.launch.toLocaleString('en-US') + ' rpm', 'Let go of the brake to launch', 2400);
+      if (car.launch === 1 && S.lcWas !== 1 && !(race.on && race.goT == null)) toast('Launch control', car.spec.launch.toLocaleString('en-US') + ' rpm', 'Let go of the brake to launch', 2400);
       S.lcWas = car.launch; }
     $('lMan').textContent = car.manual ? 'MANUAL' : 'AUTO';
     $('lMan').classList.toggle('on', car.manual);
@@ -16103,7 +16119,6 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
     if (simOn || S.mode === 'pause') { updateHUD(dt); drawMap(gp); }
     if (race.on) {
       if (race.msgT > 0 && race.msgT < 90) { race.msgT -= dt; if (race.msgT <= 0) $('startMsg').hidden = true; }
-      if (race.phase === 'go' && race.jump && race.msgT >= 90 && raceTime() > 3) setStartMsg('', 0);
       updateResults();
     }
     // adaptive resolution
@@ -16209,7 +16224,7 @@ if (typeof module !== 'undefined') module.exports = { EngineVoice, ENGINE_PROFIL
   if (!('serviceWorker' in navigator)) { say('This browser can\u2019t save the game for offline play.', 'no'); return; }
   // a new version comes in the background while the game is open; it starts with the next start, or with a tap on this word
   // (the worker says which version it holds, when asked and when it takes over: another one than this page's means a newer one)
-  const BUILD = 'green-hell-12.8-d1467f01'; let reg = null, asked = performance.now(), fresh = false;
+  const BUILD = 'green-hell-12.9-50282ffb'; let reg = null, asked = performance.now(), fresh = false;
   navigator.serviceWorker.addEventListener('message', e => { if (fresh || !e.data || !e.data.build || e.data.build === BUILD) return; fresh = true; say('New version ready. Tap here to start it', 'new'); el.onclick = () => location.reload(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && reg && performance.now() - asked > 6e5) { asked = performance.now(); reg.update().catch(() => { }); } }); // (back in the game after a while: anything new?)
   const saved = () => { if (fresh) return; say(app ? 'Saved on this phone: plays without internet' : ios ? '' : 'Saved in this browser: plays without internet', 'ok'); try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); } catch (e) { } };
